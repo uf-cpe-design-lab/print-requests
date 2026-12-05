@@ -13,10 +13,11 @@ A release is a GitHub release tagged `v<version>`. Publishing one runs
 ## Each release
 
 1. Raise `version` in `module.yaml` and add the version to `CHANGELOG.md`.
-2. If the portal changed, build it against the Prusa Connect release in
-   `PRUSA_CONNECT_REF` (`scripts/build.sh` does) and commit
+2. If the portal changed, run `scripts/build.sh` and commit
    `internal/portal/static`. The marketplace's builder runs `go build` alone,
-   so the portal ships as committed. CI fails while the two differ.
+   so the portal ships as committed. `internal/portal/static/SOURCES` is the
+   fingerprint of the sources it was built from, and CI fails while it is
+   out of date.
 3. Commit, push, and wait for CI.
 4. Publish the release:
 

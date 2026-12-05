@@ -311,7 +311,7 @@ export interface Status {
 }
 
 export const STATUS_LABEL: Record<string, string> = {
-  unconfirmed: 'Unconfirmed',
+  unconfirmed: 'Awaiting e-mail',
   submitted: 'New',
   changes: 'Changes asked',
   approved: 'Approved',
@@ -338,7 +338,9 @@ export const DECISION_LABEL: Record<string, string> = {
 export const decisionLabel = (next: string, from: string): string =>
   next === 'approved' && ['ready', 'picked_up', 'completed'].includes(from)
     ? 'Reopen to reprint'
-    : (DECISION_LABEL[next] ?? next);
+    : next === 'submitted' && from === 'unconfirmed'
+      ? 'Confirm for them'
+      : (DECISION_LABEL[next] ?? next);
 
 export const statusTone = (status: string): 'default' | 'success' | 'warning' | 'info' | 'destructive' | 'secondary' => {
   switch (status) {

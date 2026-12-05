@@ -232,13 +232,22 @@
         <Alert variant="destructive"><AlertDescription>{problem}</AlertDescription></Alert>
       {/if}
 
+      {#if request.status === 'unconfirmed'}
+        <Alert>
+          <AlertDescription>
+            {request.name.split(' ')[0] || 'The requester'} has not confirmed their e-mail address yet, so this request waits off the
+            board. If you know who sent it, confirm it for them.
+          </AlertDescription>
+        </Alert>
+      {/if}
+
       {#if request.next.length}
         <section class="flex flex-col gap-3 rounded-card bg-muted p-3" aria-label="Decision">
           <div class="flex flex-wrap gap-2">
             {#each request.next as next (next)}
               <Button
                 size="sm"
-                variant={decision === next || (!decision && ((next === 'approved' && !['ready', 'picked_up', 'completed'].includes(request.status)) || next === 'picked_up'))
+                variant={decision === next || (!decision && ((next === 'approved' && !['ready', 'picked_up', 'completed'].includes(request.status)) || next === 'picked_up' || (next === 'submitted' && request.status === 'unconfirmed')))
                   ? 'default'
                   : next === 'rejected' || next === 'canceled'
                     ? 'destructive'

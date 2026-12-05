@@ -45,8 +45,10 @@
 
   const FILTERS: { id: Filter; label: string; statuses: string[] }[] = [
     { id: 'all', label: 'All', statuses: [] },
-    // Everything not finished: sent, being worked on or waiting for pickup.
-    { id: 'open', label: 'Active', statuses: ['submitted', 'changes', 'approved', 'printing', 'ready'] },
+    // Everything not finished: sent, being worked on or waiting for pickup,
+    // and, greyed at the end, requests whose requester has not confirmed
+    // their e-mail address yet.
+    { id: 'open', label: 'Active', statuses: ['submitted', 'changes', 'approved', 'printing', 'ready', 'unconfirmed'] },
     { id: 'review', label: 'To review', statuses: ['submitted', 'changes'] },
     { id: 'printing', label: 'Approved & printing', statuses: ['approved', 'printing'] },
     { id: 'ready', label: 'Ready for pickup', statuses: ['ready'] },
@@ -63,7 +65,7 @@
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const count = (f: (typeof FILTERS)[number]) =>
-    rows.filter((r) => (f.statuses.length ? f.statuses.includes(r.status) : r.status !== 'unconfirmed')).length;
+    rows.filter((r) => !f.statuses.length || f.statuses.includes(r.status)).length;
 
   // How the list is ordered: by where a request is in its life, by when it
   // was sent, or by when it is needed.
@@ -72,7 +74,9 @@
     { field: 'submitted', label: 'Submitted', order: 'desc' },
     { field: 'needed', label: 'Needed by', order: 'asc' },
   ] as const;
-  const STAGE = ['unconfirmed', 'submitted', 'changes', 'approved', 'printing', 'ready', 'picked_up', 'completed', 'rejected', 'canceled'];
+  // An unconfirmed request waits on its requester, not on staff: after the
+  // requests staff can act on.
+  const STAGE = ['submitted', 'changes', 'approved', 'printing', 'ready', 'unconfirmed', 'picked_up', 'completed', 'rejected', 'canceled'];
   let sortField = $state<string>('stage');
   let sortOrder = $state<'asc' | 'desc'>('asc');
 
@@ -208,7 +212,9 @@
                     class={[
                       'flex w-full flex-col gap-1 px-4 py-3 text-start transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none',
                       open === row.id && 'bg-muted',
+                      row.status === 'unconfirmed' && 'opacity-60',
                     ]}
+                    title={row.status === 'unconfirmed' ? 'The requester has not confirmed their e-mail address yet.' : undefined}
                     aria-current={open === row.id ? 'true' : undefined}
                     onclick={() => (open = row.id)}
                   >

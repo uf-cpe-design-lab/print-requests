@@ -70,6 +70,7 @@ say "Building the public portal"
 # A page of its own, built into internal/portal/static, which the Go binary embeds.
 (cd portal-ui && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
 test -f internal/portal/static/index.html || { echo "The portal did not build"; exit 1; }
+scripts/portal-stamp.sh > internal/portal/static/SOURCES
 
 # --- the Go half ----------------------------------------------------------------
 if [ -n "${SKIP_TESTS:-}" ]; then

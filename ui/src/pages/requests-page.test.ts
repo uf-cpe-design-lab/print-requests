@@ -143,7 +143,7 @@ describe('RequestsPage', () => {
       render(RequestsPage);
       await settle();
 
-      expect(rowButtons()).toHaveLength(5);
+      expect(rowButtons()).toHaveLength(6);
       expect(screen.queryByText('beds down')).toBeNull();
     });
   });
@@ -183,6 +183,37 @@ describe('RequestsPage', () => {
 
       expect(within(screen.getByRole('button', { name: /^PR-4/ })).getByText('Ready at the desk.')).toBeInTheDocument();
       expect(within(screen.getByRole('button', { name: /^PR-8/ })).getByText('estimating…')).toBeInTheDocument();
+    });
+
+    it('greys out a request waiting for its requester’s e-mail confirmation', async () => {
+      render(RequestsPage);
+      await settle();
+
+      const waiting = screen.getByRole('button', { name: /^PR-7/ });
+      expect(waiting).toHaveClass('opacity-60');
+      expect(waiting).toHaveAttribute('title', 'The requester has not confirmed their e-mail address yet.');
+      expect(within(waiting).getByText('Awaiting e-mail')).toBeInTheDocument();
+
+      const confirmed = screen.getByRole('button', { name: /^PR-1/ });
+      expect(confirmed).not.toHaveClass('opacity-60');
+      expect(confirmed).not.toHaveAttribute('title');
+    });
+
+    it('lists an unconfirmed request as active, after those ready for pickup', async () => {
+      api.requests.mockResolvedValue({
+        requests: [
+          summary({ id: 'u', label: 'PR-20', status: 'unconfirmed', created_at: '2026-10-01T00:00:00Z' }),
+          summary({ id: 'r', label: 'PR-21', status: 'ready', created_at: '2026-11-20T00:00:00Z' }),
+          summary({ id: 's', label: 'PR-22', status: 'submitted', created_at: '2026-11-21T00:00:00Z' }),
+          summary({ id: 'p', label: 'PR-23', status: 'picked_up', created_at: '2026-09-01T00:00:00Z' }),
+        ],
+        statuses: [],
+      });
+      render(RequestsPage);
+      await settle();
+
+      expect(chip('Active')).toHaveTextContent('Active 3');
+      expect(shownLabels()).toEqual(['PR-22', 'PR-21', 'PR-20']);
     });
 
     it('marks a deadline that has passed', async () => {
@@ -227,7 +258,7 @@ describe('RequestsPage', () => {
 
       vi.advanceTimersByTime(20000);
       await waitFor(() => expect(screen.queryByText('Offline')).toBeNull());
-      expect(rowButtons()).toHaveLength(5);
+      expect(rowButtons()).toHaveLength(6);
     });
 
     it('reads the requests again every 20 seconds while the page is visible', async () => {
@@ -265,9 +296,9 @@ describe('RequestsPage', () => {
 
       const chips = ['All', 'Active', 'To review', 'Approved & printing', 'Ready for pickup', 'Closed'].map(chip);
       expect(chips.map((c) => c.textContent.trim())).toEqual([
-        // All counts every request but the unconfirmed ones.
-        'All 7',
-        'Active 5',
+        // Each chip counts the rows it lists, unconfirmed ones included.
+        'All 8',
+        'Active 6',
         'To review 2',
         'Approved & printing 2',
         'Ready for pickup 1',
@@ -275,7 +306,7 @@ describe('RequestsPage', () => {
       ]);
       expect(chip('Active')).toHaveAttribute('aria-pressed', 'true');
       for (const other of chips.filter((c) => c !== chip('Active'))) expect(other).toHaveAttribute('aria-pressed', 'false');
-      expect(shownLabels()).toEqual(['PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4']);
+      expect(shownLabels()).toEqual(['PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4', 'PR-7']);
     });
 
     it('lists every request, the unconfirmed ones too, under All', async () => {
@@ -290,7 +321,7 @@ describe('RequestsPage', () => {
     });
 
     it.each([
-      ['Active', ['PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4']],
+      ['Active', ['PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4', 'PR-7']],
       ['To review', ['PR-1', 'PR-2']],
       ['Approved & printing', ['PR-8', 'PR-3']],
       ['Ready for pickup', ['PR-4']],
@@ -396,13 +427,13 @@ describe('RequestsPage', () => {
       return user;
     };
 
-    it('sorts by stage by default, from unconfirmed to canceled', async () => {
+    it('sorts by stage by default, what staff can act on first', async () => {
       await showAll();
 
       expect(sortBy()).toHaveTextContent('Stage');
       expect(direction('Stage', 'Ascending')).toHaveAttribute('aria-pressed', 'true');
       expect(direction('Stage', 'Descending')).toHaveAttribute('aria-pressed', 'false');
-      expect(shownLabels()).toEqual(['PR-7', 'PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4', 'PR-5', 'PR-6']);
+      expect(shownLabels()).toEqual(['PR-1', 'PR-2', 'PR-8', 'PR-3', 'PR-4', 'PR-7', 'PR-5', 'PR-6']);
     });
 
     it('follows every stage in order, and an unknown state last', async () => {
@@ -414,7 +445,7 @@ describe('RequestsPage', () => {
       await showAll();
 
       expect(rowButtons().map((b) => b.textContent.trim().split(' ')[0])).toEqual(
-        ['unconfirmed', 'submitted', 'changes', 'approved', 'printing', 'ready', 'picked_up', 'completed', 'rejected', 'canceled', 'mystery'].map(
+        ['submitted', 'changes', 'approved', 'printing', 'ready', 'unconfirmed', 'picked_up', 'completed', 'rejected', 'canceled', 'mystery'].map(
           (s) => `PR-${stages.indexOf(s)}`,
         ),
       );
@@ -444,7 +475,7 @@ describe('RequestsPage', () => {
       await user.click(direction('Stage', 'Descending'));
 
       expect(direction('Stage', 'Descending')).toHaveAttribute('aria-pressed', 'true');
-      expect(shownLabels()).toEqual(['PR-6', 'PR-5', 'PR-4', 'PR-3', 'PR-8', 'PR-2', 'PR-1', 'PR-7']);
+      expect(shownLabels()).toEqual(['PR-6', 'PR-5', 'PR-7', 'PR-4', 'PR-3', 'PR-8', 'PR-2', 'PR-1']);
     });
 
     it('sorts by when a request was sent, the newest first', async () => {
@@ -485,7 +516,7 @@ describe('RequestsPage', () => {
 
       await choose(user, 'Sort by', 'Needed by');
 
-      expect(shownLabels()).toEqual(['PR-3', 'PR-2', 'PR-4', 'PR-1', 'PR-8']);
+      expect(shownLabels()).toEqual(['PR-3', 'PR-2', 'PR-4', 'PR-1', 'PR-7', 'PR-8']);
     });
   });
 });

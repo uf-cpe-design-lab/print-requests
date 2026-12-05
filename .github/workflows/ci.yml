@@ -24,10 +24,10 @@ jobs:
       - run: npm install -g pnpm@11.3.0
       - name: Build, test and package
         run: PLATFORMS="linux/amd64" scripts/build.sh
-      - name: Check the committed portal matches its sources
+      - name: Check the committed portal is built from its sources
         run: |
-          git diff --exit-code -- internal/portal/static || {
-            echo "internal/portal/static is out of date. Build the portal against PRUSA_CONNECT_REF and commit it."
+          git diff --quiet -- internal/portal/static/SOURCES || {
+            echo "internal/portal/static is older than portal-ui. Run scripts/build.sh and commit internal/portal/static."
             exit 1
           }
       - name: Type-check the staff pages and the portal

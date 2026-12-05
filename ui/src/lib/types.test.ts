@@ -46,7 +46,7 @@ describe('ANY_MATERIAL and materialLabel', () => {
 describe('STATUS_LABEL', () => {
   it('names every request status', () => {
     expect(STATUS_LABEL).toEqual({
-      unconfirmed: 'Unconfirmed',
+      unconfirmed: 'Awaiting e-mail',
       submitted: 'New',
       changes: 'Changes asked',
       approved: 'Approved',
@@ -87,6 +87,13 @@ describe('decisionLabel', () => {
   it('leaves the other decisions alone from a finished request', () => {
     expect(decisionLabel('picked_up', 'ready')).toBe('Picked up');
     expect(decisionLabel('canceled', 'completed')).toBe('Cancel');
+  });
+
+  it('reads sending an unconfirmed request on as confirming it for the requester', () => {
+    expect(decisionLabel('submitted', 'unconfirmed')).toBe('Confirm for them');
+    expect(decisionLabel('submitted', 'changes')).toBe('Back to new');
+    expect(decisionLabel('submitted', 'approved')).toBe('Back to new');
+    expect(decisionLabel('canceled', 'unconfirmed')).toBe('Cancel');
   });
 
   it('draws an unknown decision as its key', () => {

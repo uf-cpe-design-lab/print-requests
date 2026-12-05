@@ -167,6 +167,62 @@ describe('RequestDetail', () => {
       expect(api.decide).toHaveBeenCalledWith('r1', 'approved', '');
     });
 
+    describe('a request awaiting e-mail confirmation', () => {
+      const UNCONFIRMED = { status: 'unconfirmed', status_label: 'Awaiting e-mail', next: ['submitted', 'canceled'] };
+      const NOTE = 'Alice has not confirmed their e-mail address yet, so this request waits off the board. If you know who sent it, confirm it for them.';
+
+      it('says the requester has not confirmed their e-mail address', async () => {
+        await show(UNCONFIRMED);
+
+        expect(screen.getByText(NOTE)).toBeInTheDocument();
+        expect(screen.getByText('Awaiting e-mail')).toBeInTheDocument();
+      });
+
+      it('says nothing of it once confirmed', async () => {
+        await show();
+
+        expect(screen.queryByText(/has not confirmed their e-mail address/)).toBeNull();
+      });
+
+      it('falls back to the requester when there is no name', async () => {
+        await show({ ...UNCONFIRMED, name: '' });
+
+        expect(screen.getByText(/^The requester has not confirmed their e-mail address yet/)).toBeInTheDocument();
+      });
+
+      it('offers to confirm it for them, as the first thing to do', async () => {
+        await show(UNCONFIRMED);
+
+        expect(decisions().getAllByRole('button').map((b) => b.textContent.trim())).toEqual(['Confirm for them', 'Cancel']);
+        expect(decisions().getByRole('button', { name: 'Confirm for them' })).toHaveAttribute('data-variant', 'default');
+        expect(decisions().getByRole('button', { name: 'Cancel' })).toHaveAttribute('data-variant', 'destructive');
+      });
+
+      it('confirms it for them with an optional message', async () => {
+        const user = userEvent.setup();
+        await show(UNCONFIRMED);
+        api.decide.mockResolvedValue(request({ status: 'submitted', next: ['approved', 'changes', 'rejected'] }));
+
+        await user.click(decisions().getByRole('button', { name: 'Confirm for them' }));
+        expect(screen.getByRole('textbox', { name: 'Message to the requester' })).toHaveAttribute(
+          'placeholder',
+          'Optional message to the requester',
+        );
+        await user.type(screen.getByRole('textbox', { name: 'Message to the requester' }), 'Confirmed at the desk.');
+        await user.click(screen.getByRole('button', { name: 'Confirm for them and e-mail Alice' }));
+
+        expect(api.decide).toHaveBeenCalledWith('r1', 'submitted', 'Confirmed at the desk.');
+        expect(onchange).toHaveBeenCalledOnce();
+        await waitFor(() => expect(screen.queryByText(NOTE)).toBeNull());
+      });
+
+      it('reads Back to new from any other state', async () => {
+        await show({ status: 'changes', next: ['submitted', 'approved'] });
+
+        expect(decisions().getByRole('button', { name: 'Back to new' })).toHaveAttribute('data-variant', 'secondary');
+      });
+    });
+
     it('offers nothing to decide for a request with no next step', async () => {
       await show({ status: 'completed', next: [] });
 
