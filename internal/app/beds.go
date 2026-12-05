@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strings"
@@ -402,6 +403,17 @@ func (s *Service) ArchiveBed(bedID, who string) (*store.Bed, error) {
 // StartBed prints a prepared bed on a printer, for the staff member who
 // pressed Start. Nothing else ever starts a bed.
 func (s *Service) StartBed(ctx context.Context, bedID, device, principal string) (*store.Bed, error) {
+	return s.StartBedOn(ctx, bedID, device, principal, false)
+}
+
+// ErrOtherModel is a bed sliced for another printer model than the one it was
+// sent to. Staff may send it anyway, knowingly.
+var ErrOtherModel = errors.New("sliced for another printer model")
+
+// StartBedOn sends a bed to a printer. It refuses G-code sliced for another
+// printer model unless anyModel is set, which staff set once they have seen
+// the warning: G-code for the wrong machine can drive its head into the frame.
+func (s *Service) StartBedOn(ctx context.Context, bedID, device, principal string, anyModel bool) (*store.Bed, error) {
 	var bed store.Bed
 
 	s.Store.View(func(st *store.State) {
@@ -431,6 +443,14 @@ func (s *Service) StartBed(ctx context.Context, bedID, device, principal string)
 
 	if busy != "" {
 		return nil, conflict("that printer is already printing %s", busy)
+	}
+
+	if !anyModel && bed.Model != "" {
+		if printer, err := s.Fleet.Get(ctx, deviceapi.GetParams{Principal: principal, ID: device}); err == nil &&
+			PrinterFit(bed.Model, printer.Model) == FitOther {
+			return nil, fmt.Errorf("%w: %w: %s was sliced for %s, and that printer is %s. Send it anyway only if you are sure",
+				ErrConflict, ErrOtherModel, bed.Name, bed.Model, printer.Model)
+		}
 	}
 
 	landing := "usb/" + store.SafeName(fmt.Sprintf("%s-%s", strings.ReplaceAll(bed.Name, " ", "_"), bed.Gcode.Name))
@@ -994,3 +1014,50 @@ func objectsOf(meta gcode.Info) []store.GcodeObject {
 
 	return out
 }
+
+// How the printer model a G-code was sliced for fits a printer.
+const (
+	FitMatch   = "match"   // the same model, or a variant of it, such as XL5 on an XL
+	FitOther   = "other"   // another model
+	FitUnknown = "unknown" // one of the two is not known
+)
+
+// PrinterFit says how a G-code sliced for one printer model fits a printer
+// of another, as the Beds tab says it. PrusaSlicer marks an input-shaper
+// profile with IS (XLIS, MINIIS), which is the same machine; a model with
+// more heads (XL5) fits its base model. MK4 G-code on an MK4S does not.
+func PrinterFit(sliced, printer string) string {
+	norm := func(text string) string {
+		var out strings.Builder
+		for _, r := range strings.ToUpper(text) {
+			if (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') {
+				out.WriteRune(r)
+			}
+		}
+
+		return out.String()
+	}
+
+	a, b := norm(sliced), norm(printer)
+	if len(a) > 3 && strings.HasSuffix(a, "IS") {
+		a = strings.TrimSuffix(a, "IS")
+	}
+
+	if a == "" || b == "" {
+		return FitUnknown
+	}
+
+	if a == b {
+		return FitMatch
+	}
+
+	if rest, ok := strings.CutPrefix(a, b); ok && heads.MatchString(rest) {
+		return FitMatch
+	}
+
+	return FitOther
+}
+
+// heads is what a model with more heads adds to its base model: digits, then
+// maybe letters, such as the 5 of XL5.
+var heads = regexp.MustCompile(`^[0-9]+[A-Z]*$`)

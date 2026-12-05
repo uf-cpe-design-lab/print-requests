@@ -547,6 +547,9 @@ func (h handlers) dropPart(w http.ResponseWriter, r *http.Request) {
 func (h handlers) start(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Device string `json:"device"`
+		// AnyModel sends G-code sliced for another printer model, once staff
+		// have seen the warning.
+		AnyModel bool `json:"any_model"`
 	}
 	if err := read(r, &body); err != nil {
 		fail(w, err)
@@ -554,7 +557,7 @@ func (h handlers) start(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bed, err := h.svc.StartBed(r.Context(), r.PathValue("id"), body.Device, routesapi.PrincipalOf(r))
+	bed, err := h.svc.StartBedOn(r.Context(), r.PathValue("id"), body.Device, routesapi.PrincipalOf(r), body.AnyModel)
 	h.answerBed(w, bed, err)
 }
 

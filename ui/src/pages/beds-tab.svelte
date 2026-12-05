@@ -174,7 +174,8 @@
       label: 'Start',
       destructive: fit === 'other' || warnings.length > 0,
       run: async () => {
-        await api.startBed(bed.id, device.id);
+        // The person read the model warning above; the server checks again.
+        await api.startBed(bed.id, device.id, fit === 'other');
         sendingFrom = undefined;
       },
     };

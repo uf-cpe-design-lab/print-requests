@@ -61,6 +61,7 @@ describe('Api', () => {
       ['download', () => api.download('r1', 'f1'), 'POST', '/requests/r1/download', { file_id: 'f1' }],
       ['download all', () => api.download('r1'), 'POST', '/requests/r1/download', { file_id: '' }],
       ['startBed', () => api.startBed('b1', 'd1'), 'POST', '/beds/b1/start', { device: 'd1' }],
+      ['startBed on another model', () => api.startBed('b1', 'd1', true), 'POST', '/beds/b1/start', { device: 'd1', any_model: true }],
       ['reviewBed', () => api.reviewBed('b1', ['r1/p1'], 'warped'), 'POST', '/beds/b1/review', { reprint: ['r1/p1'], note: 'warped' }],
       ['bedProject', () => api.bedProject('b1'), 'POST', '/beds/b1/project', { fresh: false }],
       ['bedProject fresh', () => api.bedProject('b1', true), 'POST', '/beds/b1/project', { fresh: true }],

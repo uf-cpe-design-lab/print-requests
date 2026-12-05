@@ -77,7 +77,7 @@ describe('BedsTab actions', () => {
       expect(start).toHaveAttribute('data-variant', 'default');
       await user.click(start);
 
-      expect(api.startBed).toHaveBeenCalledWith('b1', 'd-mk4s');
+      expect(api.startBed).toHaveBeenCalledWith('b1', 'd-mk4s', false);
       await waitFor(() => expect(api.beds).toHaveBeenCalledTimes(2));
       expect(screen.queryByText('Send Bed 1 to')).toBeNull();
     });
@@ -95,6 +95,18 @@ describe('BedsTab actions', () => {
         ),
       ).toBeInTheDocument();
       expect(within(confirmDialog()).getByRole('button', { name: 'Start' })).toHaveAttribute('data-variant', 'destructive');
+    });
+
+    it('tells the server the person accepted another model, which it refuses otherwise', async () => {
+      const user = userEvent.setup();
+      await show([SLICED], FLEET);
+      api.startBed.mockResolvedValue(bed({ status: 'sending' }));
+
+      await user.click(screen.getByRole('button', { name: 'Send to printer' }));
+      await user.click(within(screen.getByText('Big one').closest('li')!).getByRole('button', { name: 'Start' }));
+      await user.click(within(confirmDialog()).getByRole('button', { name: 'Start' }));
+
+      expect(api.startBed).toHaveBeenCalledWith('b1', expect.any(String), true);
     });
 
     it('starts nothing when the person cancels', async () => {

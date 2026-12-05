@@ -67,7 +67,9 @@ export class Api {
   beds = () => this.#call<{ beds: Bed[] }>('GET', '/beds');
   saveBed = (id: string, input: BedInput) =>
     id ? this.#call<Bed>('PUT', `/beds/${encodeURIComponent(id)}`, input) : this.#call<Bed>('POST', '/beds', input);
-  startBed = (id: string, device: string) => this.#call<Bed>('POST', `/beds/${encodeURIComponent(id)}/start`, { device });
+  /** anyModel sends G-code sliced for another printer model, after the warning. */
+  startBed = (id: string, device: string, anyModel = false) =>
+    this.#call<Bed>('POST', `/beds/${encodeURIComponent(id)}/start`, anyModel ? { device, any_model: true } : { device });
   reviewBed = (id: string, reprint: string[], note: string) =>
     this.#call<Bed>('POST', `/beds/${encodeURIComponent(id)}/review`, { reprint, note });
   /** Writes the bed's PrusaSlicer project, or hands out the one staff saved, and answers a link to it. */

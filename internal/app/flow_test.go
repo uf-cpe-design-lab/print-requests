@@ -25,6 +25,7 @@ type fakeFleet struct {
 	objects  []deviceapi.JobObject
 	commands []deviceapi.CommandParams
 	refuse   string // a machine reason the next commands answer with
+	model    string // the printer model Get answers
 }
 
 func (f *fakeFleet) Print(_ context.Context, params deviceapi.PrintParams) (deviceapi.Started, error) {
@@ -53,7 +54,7 @@ func (f *fakeFleet) Command(_ context.Context, params deviceapi.CommandParams) (
 }
 
 func (f *fakeFleet) Get(context.Context, deviceapi.GetParams) (deviceapi.Device, error) {
-	return deviceapi.Device{ID: "mk4-1", Connected: true}, nil
+	return deviceapi.Device{ID: "mk4-1", Connected: true, Model: f.model}, nil
 }
 
 type harness struct {
