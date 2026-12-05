@@ -34,6 +34,13 @@ done
 # 1. Build the release for this computer only.
 PLATFORMS="$(go env GOOS)/$(go env GOARCH)" scripts/build.sh
 
+# The program has the portal built in now. When the portal's sources did not
+# change, put the committed build of it back, so the demo leaves git clean:
+# the committed one is built against PRUSA_CONNECT_REF (see RELEASING.md).
+if git diff --quiet -- internal/portal/static/SOURCES 2> /dev/null; then
+	git checkout -q -- internal/portal/static && git clean -fq internal/portal/static
+fi
+
 # 2. A demo configuration whose record, modules and grants live in
 #    .play/demo, which is where the demo looks for them.
 mkdir -p "$PLAY/demo/config.d"
