@@ -77,6 +77,22 @@ describe('RequestsPage', () => {
       expect(tab('Requests')).toHaveAttribute('aria-selected', 'true');
     });
 
+    it('puts New bed on the tab line of the Beds tab only, and opens the form from there', async () => {
+      const user = userEvent.setup();
+      render(RequestsPage);
+      await settle();
+      expect(screen.queryByRole('button', { name: 'New bed' })).toBeNull();
+
+      await user.click(tab('Beds'));
+      const button = await screen.findByRole('button', { name: 'New bed' });
+      expect(button.parentElement).toContainElement(tab('Beds'));
+
+      await user.click(button);
+      expect(await screen.findByText('Each part shows the layer height, infill and supports its requester asked for.')).toBeInTheDocument();
+      // While the form is open the button steps aside.
+      expect(screen.queryByRole('button', { name: 'New bed' })).toBeNull();
+    });
+
     it('draws the chosen tab and reads the requests again', async () => {
       const user = userEvent.setup();
       render(RequestsPage);

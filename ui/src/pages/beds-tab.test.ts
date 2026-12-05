@@ -439,8 +439,9 @@ describe('BedsTab', () => {
 
     const start = async () => {
       const user = userEvent.setup();
-      await show([], WAITING);
-      await user.click(screen.getByRole('button', { name: 'New bed' }));
+      const view = await show([], WAITING);
+      // The page's New bed button, on the tab line, calls this.
+      view.component.newBed();
       await settle();
       return user;
     };

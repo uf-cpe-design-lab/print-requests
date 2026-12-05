@@ -67,6 +67,17 @@
     type Choice,
   } from '../lib/types';
 
+  let {
+    building = $bindable(false),
+  }: {
+    /** True while the New bed form is open, in place of the board. */
+    building?: boolean;
+  } = $props();
+
+  // Whether printing beds show their printer's camera; the switch is on the
+  // Printing column.
+  let showCameras = $state(true);
+
   const api = heldApi();
   const host = heldHost();
 
@@ -191,7 +202,6 @@
   let confirm = $state<{ title: string; text: string; label: string; destructive?: boolean; run: () => Promise<unknown> } | undefined>(undefined);
 
   // The bed being built or changed.
-  let building = $state(false);
   let editId = $state('');
   let name = $state('');
   let material = $state('');
@@ -243,7 +253,6 @@
         return { value: name, label: `${name}${type ? ` · ${type}` : ''} (${n} part${n === 1 ? '' : 's'})` };
       });
   });
-  let showCameras = $state(true);
   const WAITING_SHOWN = 6;
   let waitingAll = $state(false);
 
@@ -319,6 +328,9 @@
     candidates = [];
     void loadCandidates();
   };
+
+  /** Opens the New bed form, for the page's New bed button. */
+  export const newBed = () => startNew();
 
   const startEdit = (bed: Bed) => {
     building = true;
@@ -932,18 +944,7 @@
     <Alert variant="destructive"><AlertDescription>{problem}</AlertDescription></Alert>
   {/if}
 
-  {#if !building}
-    <div class="flex flex-wrap items-center gap-3">
-      <Button onclick={() => startNew()}><PlusIcon aria-hidden="true" /> New bed</Button>
-      <p class="min-w-0 flex-1 text-sm text-muted-foreground">
-        Pick parts from approved requests, open the bed in PrusaSlicer, slice it and Upload from PrusaSlicer, then send it to a printer from here.
-      </p>
-      <Label class="flex items-center gap-2 text-sm font-normal">
-        <Switch checked={showCameras} onCheckedChange={(on: boolean) => (showCameras = on)} /> Cameras
-      </Label>
-    </div>
-
-  {:else}
+  {#if building}
     <Card>
       <CardHeader>
         <CardTitle>{editId ? 'Change bed' : 'New bed'}</CardTitle>
@@ -1032,6 +1033,11 @@
           <h3 class="flex items-center gap-2 text-sm font-semibold">
             {column.label}
             <Badge variant={column.id === 'ready' && inColumn.length ? 'success' : 'secondary'} size="sm">{inColumn.length}</Badge>
+            {#if column.id === 'printing'}
+              <Label class="ms-auto flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                <Switch size="sm" checked={showCameras} onCheckedChange={(on: boolean) => (showCameras = on)} /> Cameras
+              </Label>
+            {/if}
             {#if column.id === 'done' && inColumn.length}
               <Button class="ms-auto" variant="ghost" size="sm" onclick={() => (showDone = !showDone)}>{showDone ? 'Hide' : 'Show'}</Button>
             {/if}

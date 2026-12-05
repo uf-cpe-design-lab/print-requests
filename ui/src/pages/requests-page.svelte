@@ -20,6 +20,7 @@
     ListingNoMatch,
     ListingSearch,
     ListingSort,
+
     ListingSkeleton,
     PageHeader,
   } from '@prusa/connect-ui/primitives';
@@ -28,6 +29,7 @@
   import InboxIcon from '@lucide/svelte/icons/inbox';
   import LayersIcon from '@lucide/svelte/icons/layers';
   import MessageIcon from '@lucide/svelte/icons/message-square';
+  import PlusIcon from '@lucide/svelte/icons/plus';
   import SettingsIcon from '@lucide/svelte/icons/settings';
   import { onDestroy, onMount } from 'svelte';
 
@@ -56,6 +58,10 @@
   ];
 
   let tab = $state('board');
+  // The Beds tab's own controls sit on the tab line.
+  let bedsTab = $state<ReturnType<typeof BedsTab> | undefined>();
+  let bedsBuilding = $state(false);
+
   let filter = $state<Filter>('open');
   let search = $state('');
   let rows = $state<Summary[]>([]);
@@ -269,7 +275,7 @@
   </div>
 {/snippet}
 
-{#snippet beds()}<BedsTab />{/snippet}
+{#snippet beds()}<BedsTab bind:this={bedsTab} bind:building={bedsBuilding} />{/snippet}
 {#snippet formTab()}<FormTab />{/snippet}
 {#snippet setup()}<SetupTab />{/snippet}
 
@@ -282,6 +288,7 @@
 
   <svelte:boundary onerror={(error) => console.error('[print-requests]', error)}>
   <Tabs value={tab} onValueChange={(next: string) => { tab = next; void refresh(); }} class="w-full gap-6">
+    <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
     <TabsList class="h-auto gap-6">
       {#each TABS as t (t.id)}
         <TabsTrigger value={t.id} class="min-h-11">
@@ -298,6 +305,10 @@
         </TabsTrigger>
       {/each}
     </TabsList>
+    {#if tab === 'beds' && !bedsBuilding}
+      <Button class="ms-auto" onclick={() => bedsTab?.newBed()}><PlusIcon aria-hidden="true" /> New bed</Button>
+    {/if}
+    </div>
     {#each TABS as t (t.id)}
       <TabsContent value={t.id}>
         {#if t.id === tab}
