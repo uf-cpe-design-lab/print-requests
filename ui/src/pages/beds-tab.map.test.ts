@@ -62,7 +62,8 @@ const chip = (name: string) => screen.getByText(name, { selector: 'li.rounded-ba
 describe('BedsTab bed map', () => {
   let api: FakeApi;
 
-  const show = async (beds: Bed[], waiting: Candidate[] = []) => {
+  /** Draws the beds; `plate` presses every bed's Plate button. */
+  const show = async (beds: Bed[], waiting: Candidate[] = [], { plate = true } = {}) => {
     ({ api } = holdFakeApi({ devices: [device({ id: 'd1', name: 'Printer One', state: { '/state': 'PRINTING' } })] }));
     api.beds.mockResolvedValue({ beds });
     api.candidates.mockResolvedValue({ candidates: waiting });
@@ -72,10 +73,58 @@ describe('BedsTab bed map', () => {
     });
     render(BedsTab);
     await settle();
+    if (plate) {
+      const user = userEvent.setup();
+      for (const button of screen.queryAllByRole('button', { name: 'Plate' })) await user.click(button);
+    }
   };
 
   beforeEach(() => {
     vi.stubGlobal('open', vi.fn());
+  });
+
+  describe('the Plate button', () => {
+    it('hides the plate until asked, one bed at a time', async () => {
+      const user = userEvent.setup();
+      await show([PRINTING, { ...PRINTING, id: 'b2', name: 'Bed 2', created_at: '2026-12-01T00:00:00Z' }], [], { plate: false });
+
+      const [first, second] = screen.getAllByRole('button', { name: 'Plate' });
+      expect(first).toHaveAttribute('aria-pressed', 'false');
+      expect(map()).toBeNull();
+
+      await user.click(first!);
+      expect(first).toHaveAttribute('aria-pressed', 'true');
+      expect(second).toHaveAttribute('aria-pressed', 'false');
+      expect(document.querySelectorAll('figure')).toHaveLength(1);
+      expect(first!.closest('[data-slot="card"]')!.querySelector('figure')).not.toBeNull();
+
+      await user.click(first!);
+      expect(first).toHaveAttribute('aria-pressed', 'false');
+      expect(map()).toBeNull();
+    });
+
+    it('is offered only for a bed whose G-code has outlines', async () => {
+      await show(
+        [PRINTING, { ...PRINTING, id: 'b2', name: 'Bed 2', created_at: '2026-12-01T00:00:00Z', gcode: { name: 'bed-b2.bgcode', size: 1 } }],
+        [],
+        { plate: false },
+      );
+
+      expect(screen.getAllByRole('button', { name: 'Plate' })).toHaveLength(1);
+    });
+
+    it('reviews a finished bed on its plate, not the card’s', async () => {
+      const user = userEvent.setup();
+      await show([{ ...PRINTING, status: 'finished', outcome: 'finished' }], [], { plate: false });
+
+      expect(screen.queryByText('Click a part on the plate to tick it for a reprint.')).toBeNull();
+      await user.click(screen.getByRole('button', { name: 'Plate' }));
+
+      expect(document.querySelectorAll('figure')).toHaveLength(1);
+      expect(screen.getByText('Click a part on the plate to tick it for a reprint.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Object 0: PR-1 bracket.stl' }));
+      expect(screen.getByRole('button', { name: 'Save · 1 to reprint' })).toBeInTheDocument();
+    });
   });
 
   describe('the map on a card', () => {
@@ -134,12 +183,13 @@ describe('BedsTab bed map', () => {
       expect(map()).toBeNull();
     });
 
-    it('draws no map on a bed that was reviewed', async () => {
+    it('offers no plate on a bed that was reviewed', async () => {
       const user = userEvent.setup();
       await show([{ ...PRINTING, status: 'reviewed' }]);
 
       await user.click(screen.getByRole('button', { name: 'Show' }));
       expect(screen.getByText('Bed 1')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Plate' })).toBeNull();
       expect(map()).toBeNull();
     });
   });
@@ -264,6 +314,18 @@ describe('BedsTab bed map', () => {
       expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
+    it('shows the plate in the dialog even while the card’s plate is closed', async () => {
+      const user = userEvent.setup();
+      await show([PRINTING], [], { plate: false });
+
+      await user.click(screen.getByRole('button', { name: 'Take hinge.stl off Bed 1' }));
+
+      const dialog = screen.getByRole('dialog');
+      expect(map(dialog)).not.toBeNull();
+      expect(lit(1, dialog)).toBe(true);
+      expect(document.querySelectorAll('figure')).toHaveLength(1);
+    });
+
     it('shows no map in the dialog when the G-code has no outlines', async () => {
       const user = userEvent.setup();
       await show([{ ...PRINTING, gcode: { name: 'bed-b1.bgcode', size: 1 } }]);
@@ -272,6 +334,18 @@ describe('BedsTab bed map', () => {
 
       await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument());
       expect(map(screen.getByRole('dialog'))).toBeNull();
+    });
+  });
+
+  describe('compact columns', () => {
+    it('scrolls the waiting list and each column on its own, with small chips', async () => {
+      await show([PRINTING], [candidate()], { plate: false });
+
+      const waiting = screen.getByRole('listitem', { name: 'Waiting for a bed' });
+      expect(waiting.querySelector('div.overflow-y-auto')).toHaveClass('max-h-[calc(100dvh-15rem)]');
+      const printing = screen.getByRole('listitem', { name: 'Printing' });
+      expect(printing.querySelector('ul')).toHaveClass('max-h-[calc(100dvh-15rem)]', 'overflow-y-auto');
+      expect(chip('bracket.stl').parentElement).toHaveClass('text-[11px]');
     });
   });
 

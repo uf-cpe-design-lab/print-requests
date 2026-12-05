@@ -15,6 +15,8 @@
     cancelled?: boolean;
     /** A part the module no longer prints, dropped or put back. */
     off?: boolean;
+    /** Ticked by staff, such as for a reprint in a review: drawn red. */
+    marked?: boolean;
   }
 </script>
 
@@ -107,7 +109,7 @@
         <g
           role={onpick && !o.cancelled ? 'button' : 'img'}
           tabindex={onpick && !o.cancelled ? 0 : undefined}
-          aria-label="Object {o.id}: {o.label ?? o.name}{o.cancelled ? ', skipped on the printer' : ''}{o.off ? ', taken off the bed' : ''}"
+          aria-label="Object {o.id}: {o.label ?? o.name}{o.cancelled ? ', skipped on the printer' : ''}{o.off ? ', taken off the bed' : ''}{o.marked ? ', ticked' : ''}"
           class={['outline-none', onpick && !o.cancelled && 'cursor-pointer']}
           onpointerenter={() => onhover?.(o.id)}
           onpointerleave={() => onhover?.(undefined)}
@@ -124,10 +126,10 @@
           <title>{o.id} · {o.label ?? o.name}{o.cancelled ? ' (skipped on the printer)' : ''}</title>
           <polygon
             points={path(o.polygon!)}
-            fill={o.cancelled ? `url(#${hatch})` : (o.colour ?? 'currentColor')}
+            fill={o.cancelled ? `url(#${hatch})` : o.marked ? 'currentColor' : (o.colour ?? 'currentColor')}
             fill-opacity={o.cancelled ? 1 : lit ? 0.85 : o.off ? 0.2 : 0.55}
             class={[
-              o.colour || o.cancelled ? '' : 'text-primary',
+              o.marked && !o.cancelled ? 'text-destructive' : o.colour || o.cancelled ? '' : 'text-primary',
               lit ? 'stroke-primary' : 'stroke-foreground/60',
             ]}
             stroke-width={(lit ? 1.2 : 0.4) * scale}

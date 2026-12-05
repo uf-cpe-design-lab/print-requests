@@ -25,6 +25,7 @@
     colour = undefined,
     class: className = undefined,
     onhover = undefined,
+    side = 'right',
   }: {
     name: string;
     requestId: string;
@@ -32,6 +33,8 @@
     colour?: string | undefined;
     class?: ClassValue;
     onhover?: ((on: boolean) => void) | undefined;
+    /** Where the preview opens. Beside the name, so the names above stay in reach. */
+    side?: 'top' | 'right' | 'bottom' | 'left';
   } = $props();
 
   let open = $state(false);
@@ -64,7 +67,7 @@
           <span
             {...props}
             tabindex="0"
-            class={['min-w-0 cursor-default truncate rounded-sm focus-visible:outline-2 focus-visible:outline-ring', className]}
+            class={['min-w-0 cursor-default truncate rounded-sm leading-normal focus-visible:outline-2 focus-visible:outline-ring', className]}
             onpointerenter={(e: PointerEvent) => {
               (props.onpointerenter as ((e: PointerEvent) => void) | undefined)?.(e);
               enter();
@@ -78,7 +81,7 @@
           >
         {/snippet}
       </TooltipTrigger>
-      <TooltipContent sideOffset={4} class="p-1">
+      <TooltipContent {side} align="start" sideOffset={8} class="p-1">
         <div class="flex w-52 flex-col gap-1">
           <ModelViewer
             class="h-40 w-full rounded-sm bg-background"
@@ -95,7 +98,7 @@
   </TooltipProvider>
 {:else}
   <span
-    class={['min-w-0 truncate', className]}
+    class={['min-w-0 truncate leading-normal', className]}
     title={name}
     role="presentation"
     onpointerenter={enter}

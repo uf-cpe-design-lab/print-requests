@@ -100,6 +100,21 @@ describe('BedMap', () => {
     expect(shape(container, 0)).not.toHaveAttribute('stroke-dasharray');
   });
 
+  it('draws a ticked object in red', () => {
+    const { container } = render(BedMap, { props: { objects: [{ ...OBJECTS[0]!, marked: true }], bed: BED } });
+
+    expect(object(container, 0)).toHaveAttribute('aria-label', 'Object 0: PR-1 bracket.stl, ticked');
+    expect(shape(container, 0)).toHaveAttribute('fill', 'currentColor');
+    expect(shape(container, 0)).toHaveClass('text-destructive');
+  });
+
+  it('keeps the hatch for a ticked object the printer skipped', () => {
+    const { container } = render(BedMap, { props: { objects: [{ ...OBJECTS[0]!, marked: true, cancelled: true }], bed: BED } });
+
+    expect(shape(container, 0).getAttribute('fill')).toMatch(/^url\(#bed-map-hatch-/);
+    expect(shape(container, 0)).not.toHaveClass('text-destructive');
+  });
+
   it('lights up the highlighted object', () => {
     const { container } = render(BedMap, { props: { objects: OBJECTS, bed: BED, highlight: 1 } });
 

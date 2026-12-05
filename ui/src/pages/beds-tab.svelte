@@ -36,6 +36,7 @@
   import SendIcon from '@lucide/svelte/icons/send';
   import FileBoxIcon from '@lucide/svelte/icons/file-box';
   import LayersIcon from '@lucide/svelte/icons/layers';
+  import PlateIcon from '@lucide/svelte/icons/grid-2x2';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -142,6 +143,8 @@
         off: part?.result === 'dropped' || part?.result === 'again',
       };
     });
+  // The plate of each bed, shown on request: it takes room a column needs.
+  let plateOpen = $state<Record<string, boolean>>({});
   const hasMap = (bed: Bed) => (bed.gcode?.objects ?? []).some((o) => (o.polygon?.length ?? 0) >= 3);
   const pickObject = (bed: Bed, id: number) => {
     const part = bed.parts.find((p) => p.object_id === id);
@@ -567,7 +570,7 @@
           </div>
         {/if}
         <Card density="compact" tone={bed.status === 'finished' ? 'attention' : 'default'}>
-          <CardContent class="flex flex-col gap-3">
+          <CardContent class={['flex flex-col', compact ? 'gap-2' : 'gap-3']}>
             <div class="flex min-w-0 flex-wrap items-center gap-2">
               <span class="min-w-0 truncate font-medium" title={bed.name}>{bed.name}</span>
               <Badge variant={STATUS_TONE[stageOf(bed)] ?? 'default'}>{stageText(bed)}</Badge>
@@ -575,6 +578,17 @@
               {#if bed.model}<Badge variant="outline" size="sm">Sliced for {bed.model}</Badge>{/if}
               {#if bed.checks?.some((c) => c.level === 'warning')}
                 <Badge variant="warning" size="sm">{bed.checks.filter((c) => c.level === 'warning').length} to check</Badge>
+              {/if}
+              {#if hasMap(bed) && bed.status !== 'reviewed' && bed.status !== 'archived'}
+                <Button
+                  class="ms-auto"
+                  variant={plateOpen[bed.id] ? 'secondary' : 'ghost'}
+                  size="sm"
+                  aria-pressed={!!plateOpen[bed.id]}
+                  onclick={() => (plateOpen[bed.id] = !plateOpen[bed.id])}
+                >
+                  <PlateIcon aria-hidden="true" /> Plate
+                </Button>
               {/if}
             </div>
             {#if bed.gcode}
@@ -584,11 +598,12 @@
               </span>
             {/if}
 
-            <ul class="flex flex-wrap gap-1.5 text-xs">
+            <ul class={['flex flex-wrap', compact ? 'gap-1 text-[11px]' : 'gap-1.5 text-xs']}>
               {#each bed.parts as p (p.part_id)}
                 <li
                   class={[
-                    'flex max-w-full min-w-0 items-center gap-1 rounded-badge border px-1.5 py-0.5',
+                    'flex max-w-full min-w-0 items-center gap-1 rounded-badge border px-1.5',
+                    compact ? 'py-0' : 'py-0.5',
                     p.result === 'reprint' ? 'border-destructive text-destructive-text' : 'border-border',
                     p.object_id !== undefined && litIn(bed) === p.object_id && 'bg-primary/10 ring-2 ring-primary',
                   ]}
@@ -622,7 +637,7 @@
               {/each}
             </ul>
 
-            {#if hasMap(bed) && bed.status !== 'reviewed' && bed.status !== 'archived'}
+            {#if hasMap(bed) && plateOpen[bed.id] && bed.status !== 'finished' && bed.status !== 'reviewed' && bed.status !== 'archived'}
               <BedMap
                 objects={mapOf(bed)}
                 bed={bed.gcode?.bed}
@@ -821,7 +836,7 @@
               {:else if bed.status === 'finished'}
                 <div class="flex w-full flex-col gap-2">
                   <p class="text-xs text-muted-foreground">Ended {formatWhen(bed.ended_at)} ({bed.outcome})</p>
-                  <BedReview {bed} ondone={load} />
+                  <BedReview {bed} ondone={load} objects={mapOf(bed)} showPlate={hasMap(bed) && !!plateOpen[bed.id]} />
                 </div>
               {:else}
                 <span class="text-xs text-muted-foreground">Reviewed · {formatWhen(bed.updated_at)}</span>
@@ -1001,7 +1016,7 @@
         <h3 class="flex items-center gap-2 text-sm font-semibold">
           Waiting for a bed <Badge variant={waiting.length ? 'warning' : 'secondary'} size="sm">{waiting.length}</Badge>
         </h3>
-        <div class="flex flex-col gap-2">{@render waitingList()}</div>
+        <div class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-0.5">{@render waitingList()}</div>
       </section>
       {#each COLUMNS as column (column.id)}
         {@const inColumn = bedsIn(column.id)}
@@ -1014,7 +1029,7 @@
             {/if}
           </h3>
           {#if column.id !== 'done' || showDone}
-            <ul class="flex flex-col gap-2">
+            <ul class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-0.5">
               {#each inColumn as bed (bed.id)}
                 {@render bedCard(bed, true)}
               {/each}

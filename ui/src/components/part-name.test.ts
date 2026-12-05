@@ -71,6 +71,23 @@ describe('PartName', () => {
     await waitFor(() => expect(viewer('bracket.stl')).toBeNull());
   });
 
+  it('opens the preview beside the name, or where asked', async () => {
+    const user = userEvent.setup();
+    api.fileMesh.mockReturnValue(new Promise(() => undefined));
+    const first = render(PartName, { props: { name: 'bracket.stl', requestId: 'r1', fileId: nextFile() } });
+
+    expect(screen.getByText('bracket.stl')).toHaveClass('leading-normal');
+    await user.hover(screen.getByText('bracket.stl'));
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).not.toBeNull());
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute('data-side', 'right');
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute('data-align', 'start');
+    first.unmount();
+
+    render(PartName, { props: { name: 'hinge.stl', requestId: 'r1', fileId: nextFile(), side: 'top' } });
+    await user.hover(screen.getByText('hinge.stl'));
+    await waitFor(() => expect(document.querySelector('[data-slot="tooltip-content"]')).toHaveAttribute('data-side', 'top'));
+  });
+
   it('shows the model on keyboard focus too', async () => {
     const user = userEvent.setup();
     api.fileMesh.mockResolvedValue(MESH);
