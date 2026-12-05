@@ -64,12 +64,11 @@ describe('MyPage: signing in', () => {
     expect(screen.queryByRole('button', { name: 'Send me a link' })).not.toBeInTheDocument();
   });
 
-  it('hands over the link itself when no mail server is set up', async () => {
-    const { user } = my(signedOut, { mail: false }, { 'POST /api/signin': { mailed: false, link: '/signin/abc123' } });
-    await user.type(await screen.findByLabelText('E-mail'), 'alice@example.edu');
-    await user.click(screen.getByRole('button', { name: 'Send me a link' }));
-    expect(await screen.findByText('No mail server is set up')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/signin/abc123');
+  it('offers no sign-in, and no link, when e-mail sign-in is off', async () => {
+    my(signedOut, { mail: false });
+    expect(await screen.findByText('Signing in by e-mail is off')).toBeInTheDocument();
+    expect(screen.queryByLabelText('E-mail')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Send me a link' })).not.toBeInTheDocument();
   });
 
   it('shows why the link was not sent', async () => {

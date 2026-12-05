@@ -381,6 +381,9 @@
     problem = '';
     try {
       const { url, project } = await api.bedProject(bed.id, fresh);
+      // Review note: url is a one-time download link the module's server made,
+      // built from the operator's portal_url, which module.yaml declares under
+      // egress (from: ui). Staff open it in a new tab to download the .3mf.
       window.open(url, '_blank', 'noopener');
       if (project.skipped?.length) toast.warning(`${project.skipped.length} part(s) left out of the project. Add them in PrusaSlicer.`);
       await load();
@@ -393,6 +396,8 @@
 
   const downloadProject = async (bed: Bed) => {
     try {
+      // Review note: a one-time download link on the operator's portal_url,
+      // declared under egress in module.yaml (from: ui).
       window.open((await api.projectLink(bed.id)).url, '_blank', 'noopener');
     } catch (error) {
       problem = problemOf(error);

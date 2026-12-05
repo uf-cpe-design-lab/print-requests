@@ -158,27 +158,23 @@ func TestDurationsRead(t *testing.T) {
 	}
 }
 
-func TestLinksPreferTheOperatorsAddress(t *testing.T) {
+func TestLinksComeFromTheOperatorsAddressAlone(t *testing.T) {
 	cases := []struct {
-		name       string
-		portalURL  string
-		portalBase func() string
-		formBase   string
-		want       string
+		name      string
+		portalURL string
+		want      string
 	}{
-		{"the operator's address", "https://prints.example.edu/", func() string { return "http://fallback.test" }, "http://form.test", "https://prints.example.edu"},
-		{"the address the form was opened on", "", func() string { return "http://fallback.test" }, "http://form.test", "http://form.test"},
-		{"the server's address", "", func() string { return "http://fallback.test" }, "", "http://fallback.test"},
-		{"no address", "", nil, "", ""},
+		{"the operator's address", "https://prints.example.edu/", "https://prints.example.edu"},
+		{"no address", "", ""},
 	}
 
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			h := newHarness(t, func(s *settings.Sent) { s.PortalURL = c.portalURL })
-			h.svc.PortalBase = c.portalBase
+			h.svc.PortalBase = func() string { return "http://fallback.test" }
 
 			done, err := h.svc.Submit(app.Submission{Name: "Alice Example", Email: "alice@example.edu", Accepted: true,
-				Base: c.formBase, Files: []app.Upload{h.upload("a.stl", "x")}})
+				Files: []app.Upload{h.upload("a.stl", "x")}})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -186,10 +182,26 @@ func TestLinksPreferTheOperatorsAddress(t *testing.T) {
 			if !strings.HasPrefix(done.Link, c.want+"/r/") {
 				t.Errorf("the tracking link is %q, want it under %q", done.Link, c.want)
 			}
+		})
+	}
+}
 
-			link, _, _ := h.svc.StartSignIn("alice@example.edu", c.formBase)
-			if !strings.HasPrefix(link, c.want+"/signin/") {
-				t.Errorf("the sign-in link is %q", link)
+func TestSigningInNeedsMailAndAPortalAddress(t *testing.T) {
+	for name, mutate := range map[string]func(*settings.Sent){
+		"no mail server": func(s *settings.Sent) {},
+		"no portal_url":  func(s *settings.Sent) { s.SMTPHost, s.SMTPFrom, s.PortalURL = "mail.example.edu", "prints@example.edu", "" },
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t, mutate)
+			must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
+
+			mailed, err := h.svc.StartSignIn("alice@example.edu")
+			if mailed || !errors.Is(err, app.ErrInvalid) {
+				t.Fatalf("got mailed %v, %v; want a refusal", mailed, err)
+			}
+
+			if h.svc.Settings().Confirming() {
+				t.Error("a request waits for a confirmation mail that is never sent")
 			}
 		})
 	}

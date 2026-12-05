@@ -168,8 +168,8 @@ When you install, Connect asks you to approve:
    Settings**, set `service_name`, the public `portal_url` (such as
    `https://print.example.com`), and `allowed_domains` (such as `example.edu`).
    Put a reverse proxy with HTTPS in front of port 8090.
-2. **Mail.** Set the `smtp_*` keys so requesters get their links and updates
-   by e-mail, and `staff_emails` so you hear about new requests.
+2. **Mail.** Set the `smtp_*` keys (with `portal_url` from step 1) so requesters get
+   their links and updates by e-mail and can sign in, and `staff_emails` so you hear about new requests.
 3. **Materials.** Install Materials and add your spools. The form offers what
    is in stock.
 4. **The form.** Adjust the questions, introduction and terms on the **Form**
@@ -209,14 +209,14 @@ Settings → Extensions → Print requests → Settings, in Connect.
 | Setting | What it does |
 | --- | --- |
 | `service_name` | The name the request page and the e-mails show. Default "Print service". |
-| `portal_url` | The public address of the request page. E-mailed links use it. |
+| `portal_url` | The public address of the request page. Every e-mailed link is built from it, never from a request's Host header. Without it no sign-in or tracking mail is sent. |
 | `allowed_domains` | E-mail domains that may submit and sign in. `example.edu` also allows `cs.example.edu`. Empty allows all. |
-| `require_confirmation` | A request reaches staff only after its requester opens the e-mailed link. Needs a mail server. |
+| `require_confirmation` | A request reaches staff only after its requester opens the e-mailed link. Needs a mail server and `portal_url`. |
 | `pickup_step` | Printed requests wait as "ready for pickup" until staff mark them picked up. Off, they complete at once. |
 | `max_upload_mib`, `max_files` | Upload limits per request. |
 | `contact` | Who to contact, shown at the foot of the request page. |
 | `staff_emails` | Addresses told about each new request. |
-| `smtp_host`, `smtp_port`, `smtp_username`, `smtp_password`, `smtp_from` | The mail server. Port 465 uses TLS, others STARTTLS. |
+| `smtp_host`, `smtp_port`, `smtp_username`, `smtp_password`, `smtp_from` | The mail server. Port 465 uses TLS, others STARTTLS. E-mail sign-in is on only while `smtp_host` and `portal_url` are both set; without them requesters use their tracking links. |
 | `camera_token` | A read-only Connect API credential, for camera snapshots on tracking pages. |
 | `estimate_storage` | The Connect storage automatic estimates slice into. Empty turns them off. |
 | `core_url` | Where the extension reaches Connect for camera snapshots. |

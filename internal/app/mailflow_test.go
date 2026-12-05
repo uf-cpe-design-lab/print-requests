@@ -81,9 +81,9 @@ func TestSigningInConfirmsAndTheLinkIsMailed(t *testing.T) {
 	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 	server.Next(t, mailWait)
 
-	link, mailed, err := h.svc.StartSignIn("alice@example.edu", "http://portal.test")
-	if err != nil || !mailed || link != "" {
-		t.Fatalf("got link %q, mailed %v, %v: a mailed link is not shown on the page", link, mailed, err)
+	mailed, err := h.svc.StartSignIn("alice@example.edu")
+	if err != nil || !mailed {
+		t.Fatalf("got mailed %v, %v", mailed, err)
 	}
 
 	msg := server.Next(t, mailWait)
@@ -102,7 +102,7 @@ func TestSigningInConfirmsAndTheLinkIsMailed(t *testing.T) {
 	}
 
 	// The sign-in link expires after 20 minutes.
-	h.svc.StartSignIn("alice@example.edu", "")
+	h.svc.StartSignIn("alice@example.edu")
 	late := signinLink.FindStringSubmatch(server.Next(t, mailWait).Body())
 	h.clock = h.clock.Add(21 * time.Minute)
 
@@ -112,22 +112,22 @@ func TestSigningInConfirmsAndTheLinkIsMailed(t *testing.T) {
 }
 
 func TestSignInIsOpenToTheAllowedDomainsAndTheirSubdomains(t *testing.T) {
-	h := newHarness(t, func(s *settings.Sent) { s.AllowedDomains = []string{"@Example.EDU ", "example.org"} })
+	h, _ := mailHarness(t, func(s *settings.Sent) { s.AllowedDomains = []string{"@Example.EDU ", "example.org"} })
 
 	for _, email := range []string{"alice@example.edu", "bob@cise.example.edu", "carol@example.org"} {
-		if _, _, err := h.svc.StartSignIn(email, ""); err != nil {
+		if _, err := h.svc.StartSignIn(email); err != nil {
 			t.Errorf("%s was refused: %v", email, err)
 		}
 	}
 
 	for _, email := range []string{"mallory@example.com", "mallory@notexample.edu", "mallory@example.edu.evil.test", "not an address"} {
-		if _, _, err := h.svc.StartSignIn(email, ""); !errors.Is(err, app.ErrInvalid) {
+		if _, err := h.svc.StartSignIn(email); !errors.Is(err, app.ErrInvalid) {
 			t.Errorf("%s answered %v", email, err)
 		}
 	}
 
-	open := newHarness(t, func(s *settings.Sent) { s.AllowedDomains = nil })
-	if _, _, err := open.svc.StartSignIn("anyone@example.com", ""); err != nil {
+	open, _ := mailHarness(t, func(s *settings.Sent) { s.AllowedDomains = nil })
+	if _, err := open.svc.StartSignIn("anyone@example.com"); err != nil {
 		t.Errorf("an empty list refused an address: %v", err)
 	}
 }

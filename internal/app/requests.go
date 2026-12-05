@@ -36,7 +36,6 @@ type Submission struct {
 	Parts    []DraftPart    // the drafts the form uploaded, in order
 	Files    []Upload       // files already on disk, for tools and tests
 	Accepted bool
-	Base     string // the portal address the form was opened on
 }
 
 // Submitted is the answer to a submission.
@@ -206,11 +205,11 @@ func (s *Service) Submit(sub Submission) (Submitted, error) {
 		_ = s.AutoEstimate(request.ID)
 	}
 
-	link := s.base(sub.Base) + "/r/" + secret
+	link := s.base() + "/r/" + secret
 	out := Submitted{Request: request, Track: secret, Link: link}
 	values = s.Settings()
 
-	if values.MailEnabled() {
+	if values.LinkMail() {
 		action := "Track it here"
 		if confirming {
 			action = "Open this link to confirm your e-mail address and send the request. It is also your tracking link"
@@ -434,18 +433,23 @@ func (s *Service) RequesterCancel(requestID string) (*store.Request, error) {
 	return out, err
 }
 
-// StartSignIn sends a sign-in link. It answers the link itself when no mail
-// is sent, so the portal can show it.
-func (s *Service) StartSignIn(email, base string) (link string, mailed bool, err error) {
+// StartSignIn e-mails a sign-in link. The link goes to the address and nowhere
+// else, never back to the caller, since whoever asks could be anyone. With no
+// mail server or no portal_url there is no sign-in; tracking links still work.
+func (s *Service) StartSignIn(email string) (mailed bool, err error) {
 	values := s.Settings()
+
+	if !values.LinkMail() {
+		return false, invalid("signing in by e-mail is not set up here. Use the tracking link of your request")
+	}
 
 	email, err = mail.ValidAddress(email)
 	if err != nil {
-		return "", false, invalid("%s", err.Error())
+		return false, invalid("%s", err.Error())
 	}
 
 	if !values.DomainAllowed(email) {
-		return "", false, invalid("sign-in is open to %s addresses only", strings.Join(values.AllowedDomains, ", "))
+		return false, invalid("sign-in is open to %s addresses only", strings.Join(values.AllowedDomains, ", "))
 	}
 
 	secret, hash := store.Secret()
@@ -456,22 +460,14 @@ func (s *Service) StartSignIn(email, base string) (link string, mailed bool, err
 		return nil
 	})
 	if err != nil {
-		return "", false, err
+		return false, err
 	}
 
-	link = s.base(base) + "/signin/" + secret
-
-	if values.MailEnabled() {
-		mailed = s.Mail.Send(mail.Message{
-			To:      []string{email},
-			Subject: fmt.Sprintf("[%s] Your sign-in link", values.ServiceName),
-			Body:    fmt.Sprintf("Open this link within 20 minutes to see your print requests:\n\n%s\n\nIf you did not ask for it, ignore this e-mail.\n\n%s", link, values.ServiceName),
-		})
-
-		return "", mailed, nil
-	}
-
-	return link, false, nil
+	return s.Mail.Send(mail.Message{
+		To:      []string{email},
+		Subject: fmt.Sprintf("[%s] Your sign-in link", values.ServiceName),
+		Body:    fmt.Sprintf("Open this link within 20 minutes to see your print requests:\n\n%s\n\nIf you did not ask for it, ignore this e-mail.\n\n%s", s.base()+"/signin/"+secret, values.ServiceName),
+	}), nil
 }
 
 // FinishSignIn spends a sign-in link and answers a session secret.
@@ -566,7 +562,7 @@ func (s *Service) Find(id string) (*store.Request, error) {
 
 // NewTrackLink makes a new tracking secret for a request, for its owner who
 // signed in. The old link stops working.
-func (s *Service) NewTrackLink(requestID, email, base string) (string, error) {
+func (s *Service) NewTrackLink(requestID, email string) (string, error) {
 	secret, hash := store.Secret()
 
 	err := s.Store.Update(func(st *store.State) error {
@@ -584,5 +580,5 @@ func (s *Service) NewTrackLink(requestID, email, base string) (string, error) {
 		return nil
 	})
 
-	return s.base(base) + "/r/" + secret, err
+	return s.base() + "/r/" + secret, err
 }

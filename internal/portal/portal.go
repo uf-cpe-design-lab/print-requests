@@ -221,16 +221,6 @@ func fail(w http.ResponseWriter, err error) {
 	}
 }
 
-// base is the address the browser opened the portal on.
-func base(r *http.Request) string {
-	scheme := "http"
-	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
-		scheme = "https"
-	}
-
-	return scheme + "://" + r.Host
-}
-
 func secure(r *http.Request) bool {
 	return r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
 }
@@ -270,7 +260,7 @@ func (p *Server) config(w http.ResponseWriter, r *http.Request) {
 		"max_files":       values.MaxFiles,
 		"extensions":      app.ModelExtensions,
 		"allowed_domains": values.AllowedDomains,
-		"mail":            values.MailEnabled(),
+		"mail":            values.LinkMail(),
 		"email":           p.sessionEmail(r),
 		"estimates":       estimates,
 		"estimates_note":  why,
@@ -373,7 +363,7 @@ func (p *Server) submit(w http.ResponseWriter, r *http.Request) {
 
 	sub := app.Submission{
 		Name: body.Name, Email: body.Email, Answers: body.Answers, All: body.All, Parts: body.Parts,
-		Accepted: body.Accepted, Base: base(r),
+		Accepted: body.Accepted,
 	}
 
 	if email := p.sessionEmail(r); email != "" {
@@ -426,19 +416,14 @@ func (p *Server) startSignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	link, mailed, err := p.svc.StartSignIn(body.Email, base(r))
+	mailed, err := p.svc.StartSignIn(body.Email)
 	if err != nil {
 		fail(w, err)
 
 		return
 	}
 
-	answer := map[string]any{"mailed": mailed}
-	if link != "" {
-		answer["link"] = link // no mail server: the portal shows the link
-	}
-
-	write(w, http.StatusOK, answer)
+	write(w, http.StatusOK, map[string]any{"mailed": mailed})
 }
 
 func (p *Server) finishSignIn(w http.ResponseWriter, r *http.Request) {

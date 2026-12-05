@@ -18,7 +18,7 @@ func preparedBed(t *testing.T, h *harness, material string) *store.Bed {
 	t.Helper()
 
 	done := must(h.svc.Submit(app.Submission{
-		Name: "A", Email: "a@example.edu", Accepted: true, Base: "http://portal.test",
+		Name: "A", Email: "a@example.edu", Accepted: true,
 		All:   map[string]any{"material": []any{material}, "layer_height": "0.15", "infill": "15", "supports": "none"},
 		Files: []app.Upload{h.upload("a.stl", "solid a"), h.upload("b.stl", "solid b"), h.upload("c.stl", "solid c")},
 	}))

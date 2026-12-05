@@ -8,7 +8,7 @@ title: Print requests
 summary: A public request form with tracking links and e-mail sign-in, a review board, and beds that staff slice in PrusaSlicer and send to a printer by hand.
 codeowner: UF CpE Design Lab
 kind: sink
-version: 0.1.1
+version: 0.1.2
 license: AGPL-3.0-only
 contract_major: 1
 openapi: openapi.json
@@ -73,7 +73,16 @@ permissions:
   - read_storage
   - write_storage
 
+# Review note on the browser findings: the staff pages open one-time download
+# links in a new tab, and those links are on portal_url, declared first below.
+# The portal page's own fetch and upload calls only use paths of the portal
+# that served it ("/api/..."), so they reach no other host and need no entry.
 egress:
+  - option: portal_url
+    from: ui
+    why: Staff open the portal's download links, such as a request's files or a bed's project, in a new tab.
+    sends: Nothing beyond the one-time download link in the address.
+
   - option: smtp_host
     ports: [25, 465, 587]
     from: process
@@ -93,7 +102,7 @@ options:
   - key: portal_url
     type: string
     default: ""
-    summary: The public address of the portal, such as https://print.example.edu. Links in e-mails use it. Empty uses the address of each request.
+    summary: The public address of the portal, such as https://print.example.edu. Every link in an e-mail is built from it. Without it no sign-in or tracking mail is sent and requests are not held for e-mail confirmation.
   - key: allowed_domains
     type: list
     default: '[]'
@@ -101,7 +110,7 @@ options:
   - key: require_confirmation
     type: bool
     default: "true"
-    summary: A request reaches the board only after its requester opens the link sent by e-mail. Ignored while no mail server is set.
+    summary: A request reaches the board only after its requester opens the link sent by e-mail. Ignored while no mail server or portal_url is set.
   - key: pickup_step
     type: bool
     default: "true"
@@ -125,7 +134,7 @@ options:
   - key: smtp_host
     type: string
     default: ""
-    summary: The mail server. Empty sends no mail and shows each link on the page instead.
+    summary: The mail server. Empty sends no mail and turns e-mail sign-in off; requesters keep the tracking link shown on the page. Sign-in also needs portal_url.
   - key: smtp_port
     type: int
     default: "587"

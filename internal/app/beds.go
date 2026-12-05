@@ -760,7 +760,7 @@ func (s *Service) tellProgress(note progressNote) {
 	fmt.Fprintf(&b, "%d of %d parts are done. We will write again when everything is ready for pickup.", note.done, note.total)
 
 	subject := fmt.Sprintf("progress: %d of %d parts printed", note.done, note.total)
-	s.notifyRequester(note.request, "", subject, b.String())
+	s.notifyRequester(note.request, subject, b.String())
 }
 
 // Beds answers copies of every bed, newest first.

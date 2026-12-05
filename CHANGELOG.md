@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2
+
+- E-mailed links are built from `portal_url` and nothing else, never from the
+  Host header of a request. Without `portal_url` no sign-in or tracking mail is
+  sent, and requests are not held for e-mail confirmation.
+- Signing in by e-mail needs `smtp_host` and `portal_url`. Without them the
+  portal no longer answers a sign-in with its link: anyone could have signed
+  in as any address. Tracking links still work. The sign-in page says so.
+- The staff pages declare in the manifest that they open the portal's download
+  links (`portal_url`) in a new tab.
+
 ## 0.1.1
 
 - Sending a bed checks the printer's model on the server too: G-code sliced

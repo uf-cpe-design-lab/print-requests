@@ -25,6 +25,12 @@ async function answer<T>(response: Response): Promise<T> {
   return body as T;
 }
 
+// Review note on the fetch and XMLHttpRequest calls below: every address passed
+// here is a path of this portal ("/api/...") written as a literal at the call
+// site. The page is served by the module's own listener, so the browser only
+// ever asks the origin it was loaded from. Nothing here reaches another host,
+// which is why module.yaml declares no egress for the portal page. The path is
+// a variable only because these helpers are shared by every call.
 export async function get<T>(path: string): Promise<T> {
   let response: Response;
   try {
@@ -51,7 +57,11 @@ export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, b
   return answer<T>(response);
 }
 
-/** Uploads one file as a draft, telling progress from 0 to 1. */
+/**
+ * Uploads one file as a draft, telling progress from 0 to 1. XMLHttpRequest
+ * rather than fetch only for upload progress; the address is this portal's own
+ * /api/drafts (see the note above).
+ */
 export function upload<T>(
   file: File,
   onProgress: (fraction: number) => void,

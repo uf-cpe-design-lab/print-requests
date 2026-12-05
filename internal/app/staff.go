@@ -96,15 +96,15 @@ func (s *Service) tellDecision(request *store.Request, previous, status, message
 			return
 		}
 
-		s.notifyRequester(request, "", "is approved", fmt.Sprintf("Your request %s \"%s\" is approved and waits for a printer.%s", request.Label(), request.Title, quote))
+		s.notifyRequester(request, "is approved", fmt.Sprintf("Your request %s \"%s\" is approved and waits for a printer.%s", request.Label(), request.Title, quote))
 	case store.StatusChanges:
-		s.notifyRequester(request, "", "needs a change", fmt.Sprintf("%s looked at your request %s \"%s\" and needs a change before printing.%s\n\nAnswer on the request's page.", s.Settings().ServiceName, request.Label(), request.Title, quote))
+		s.notifyRequester(request, "needs a change", fmt.Sprintf("%s looked at your request %s \"%s\" and needs a change before printing.%s\n\nAnswer on the request's page.", s.Settings().ServiceName, request.Label(), request.Title, quote))
 	case store.StatusRejected:
-		s.notifyRequester(request, "", "was not accepted", fmt.Sprintf("Your request %s \"%s\" was not accepted.%s", request.Label(), request.Title, quote))
+		s.notifyRequester(request, "was not accepted", fmt.Sprintf("Your request %s \"%s\" was not accepted.%s", request.Label(), request.Title, quote))
 	case store.StatusReady:
 		s.tellReady(request)
 	case store.StatusCanceled:
-		s.notifyRequester(request, "", "was canceled", fmt.Sprintf("Your request %s \"%s\" was canceled by staff.%s", request.Label(), request.Title, quote))
+		s.notifyRequester(request, "was canceled", fmt.Sprintf("Your request %s \"%s\" was canceled by staff.%s", request.Label(), request.Title, quote))
 	}
 }
 
@@ -122,7 +122,7 @@ func (s *Service) tellReady(request *store.Request) {
 		list = "\n\n  - " + strings.Join(names, "\n  - ")
 	}
 
-	s.notifyRequester(request, "", "is ready for pickup",
+	s.notifyRequester(request, "is ready for pickup",
 		fmt.Sprintf("Good news: every part of your request %s \"%s\" is printed and ready for pickup.%s", request.Label(), request.Title, list))
 }
 
@@ -152,7 +152,7 @@ func (s *Service) Comment(requestID, text string, public bool, who string) (*sto
 		return nil
 	})
 	if err == nil && public {
-		s.notifyRequester(out, "", "has a new comment", fmt.Sprintf("%s wrote about your request %s \"%s\":\n\n%s", s.Settings().ServiceName, out.Label(), out.Title, text))
+		s.notifyRequester(out, "has a new comment", fmt.Sprintf("%s wrote about your request %s \"%s\":\n\n%s", s.Settings().ServiceName, out.Label(), out.Title, text))
 	}
 
 	return out, err
@@ -377,7 +377,7 @@ func (s *Service) DownloadLink(requestID, fileID string) (string, error) {
 		return nil
 	})
 
-	return s.base("") + "/dl/" + secret, err
+	return s.staffBase() + "/dl/" + secret, err
 }
 
 // Download spends nothing: a download link works until it expires, so a

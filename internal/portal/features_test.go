@@ -122,6 +122,8 @@ type env struct {
 	svc    *app.Service
 	dir    string
 	smtp   *fakesmtp.Server
+	sent   settings.Sent
+	live   *settings.Live
 	offset atomic.Int64 // added to the wall clock
 }
 
@@ -131,6 +133,7 @@ type option func(*settings.Sent, *app.Service)
 func withMail(s *fakesmtp.Server) option {
 	return func(sent *settings.Sent, _ *app.Service) {
 		sent.SMTPHost, sent.SMTPPort, sent.SMTPFrom = s.Host, s.Port, "Print service <prints@example.edu>"
+		sent.PortalURL = "http://portal.test"
 	}
 }
 
@@ -167,6 +170,7 @@ func newEnv(t *testing.T, options ...option) *env {
 	}
 
 	live.Set(values)
+	e.sent, e.live = sent, live
 
 	e.server = httptest.NewServer(portal.New(e.svc).Handler())
 	t.Cleanup(e.server.Close)
@@ -307,21 +311,59 @@ func (e *env) track(secret string) app.PublicView {
 	return view
 }
 
-// signIn signs a new client in without mail, through the link the portal
-// shows.
+// mailOn gives the portal a fake mail server and a portal_url, which e-mail
+// sign-in needs, and answers the server. A request then needs no confirmation.
+func (e *env) mailOn() *fakesmtp.Server {
+	e.t.Helper()
+
+	if e.smtp == nil {
+		e.smtp = fakesmtp.Start(e.t)
+	}
+
+	sent := e.sent
+	sent.SMTPHost, sent.SMTPPort, sent.SMTPFrom = e.smtp.Host, e.smtp.Port, "Print service <prints@example.edu>"
+	sent.PortalURL, sent.RequireConfirmation = "http://portal.test", false
+
+	values, err := settings.Read(sent)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+
+	e.live.Set(values)
+
+	return e.smtp
+}
+
+// signInPath asks for a sign-in link and answers its path, read from the mail
+// the link goes in: the portal shows it to nobody else.
+func (e *env) signInPath(client *http.Client, email string) string {
+	e.t.Helper()
+
+	server := e.mailOn()
+
+	status, answer := e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": email})
+	if status != http.StatusOK || answer["mailed"] != true || answer["link"] != nil {
+		e.t.Fatalf("sign-in answered %d: %v", status, answer)
+	}
+
+	for range 5 {
+		if match := signinLink.FindString(server.Next(e.t, 10*time.Second).Body()); match != "" {
+			return match
+		}
+	}
+
+	e.t.Fatal("no sign-in mail arrived")
+
+	return ""
+}
+
+// signIn signs a new client in through the mailed link.
 func (e *env) signIn(email string) *http.Client {
 	e.t.Helper()
 
 	client := e.client()
 
-	status, answer := e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": email})
-	link, _ := answer["link"].(string)
-
-	if status != http.StatusOK || link == "" {
-		e.t.Fatalf("sign-in answered %d: %v", status, answer)
-	}
-
-	response, _ := e.do(client, http.MethodGet, link[strings.Index(link, "/signin/"):], nil, nil)
+	response, _ := e.do(client, http.MethodGet, e.signInPath(client, email), nil, nil)
 	if response.StatusCode != http.StatusSeeOther || response.Header.Get("Location") != "/my" {
 		e.t.Fatalf("the sign-in link answered %d to %q", response.StatusCode, response.Header.Get("Location"))
 	}
@@ -851,6 +893,7 @@ func TestARequestWaitsForTheEmailToBeConfirmed(t *testing.T) {
 
 func TestOnlyAllowedDomainsSubmitAndSignIn(t *testing.T) {
 	e := newEnv(t)
+	e.mailOn()
 
 	cases := []struct {
 		email string
@@ -1027,9 +1070,7 @@ func TestTheSessionCookie(t *testing.T) {
 	e := newEnv(t)
 	client := e.client()
 
-	_, answer := e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": "alice@example.edu"})
-	link, _ := answer["link"].(string)
-	path := link[strings.Index(link, "/signin/"):]
+	path := e.signInPath(client, "alice@example.edu")
 
 	response, _ := e.do(client, http.MethodGet, path, nil, map[string]string{"X-Forwarded-Proto": "https"})
 	cookie := response.Header.Get("Set-Cookie")
@@ -1047,9 +1088,7 @@ func TestTheSessionCookie(t *testing.T) {
 	}
 
 	// A plain address sets no Secure cookie, and a link expires after 20 minutes.
-	_, answer = e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": "bob@example.edu"})
-	link, _ = answer["link"].(string)
-	path = link[strings.Index(link, "/signin/"):]
+	path = e.signInPath(client, "bob@example.edu")
 
 	e.advance(21 * time.Minute)
 
@@ -1057,10 +1096,7 @@ func TestTheSessionCookie(t *testing.T) {
 		t.Errorf("an expired link answered %d to %q", response.StatusCode, response.Header.Get("Location"))
 	}
 
-	_, answer = e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": "carol@example.edu"})
-	link, _ = answer["link"].(string)
-
-	response, _ = e.do(e.client(), http.MethodGet, link[strings.Index(link, "/signin/"):], nil, nil)
+	response, _ = e.do(e.client(), http.MethodGet, e.signInPath(client, "carol@example.edu"), nil, nil)
 	if cookie = response.Header.Get("Set-Cookie"); strings.Contains(cookie, "Secure") {
 		t.Errorf("a plain-http cookie is Secure: %q", cookie)
 	}
@@ -1072,6 +1108,7 @@ func TestTheSessionCookie(t *testing.T) {
 
 func TestTooManyAttemptsAreRefused(t *testing.T) {
 	e := newEnv(t)
+	e.mailOn()
 
 	for i := range 12 {
 		if response, _ := e.do(http.DefaultClient, http.MethodPost, "/api/requests", []byte("{"), nil); response.StatusCode != http.StatusBadRequest {
