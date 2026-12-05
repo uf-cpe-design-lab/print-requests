@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -111,6 +112,10 @@ func post(t *testing.T, client *http.Client, url, contentType string, body *byte
 }
 
 func TestPagesCarryAStrictPolicy(t *testing.T) {
+	if _, err := os.Stat("static/index.html"); err != nil {
+		t.Skip("the portal pages are not built; scripts/build.sh builds them")
+	}
+
 	server, _ := start(t)
 
 	for _, path := range []string{"/", "/my", "/r/abc"} {
