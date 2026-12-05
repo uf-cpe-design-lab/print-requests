@@ -195,6 +195,31 @@ describe('BedsTab bed map', () => {
   });
 
   describe('hovering', () => {
+    it('lights a part’s chip, its object and its review row together on a bed to review', async () => {
+      const user = userEvent.setup();
+      await show([{ ...PRINTING, status: 'finished', outcome: 'finished' }]);
+      const row = () => screen.getAllByText('hinge.stl', { selector: '[tabindex]' }).at(-1)!.closest('label')!;
+
+      // From the chip: the object and the row.
+      await user.hover(screen.getAllByText('hinge.stl', { selector: '[tabindex]' })[0]!);
+      expect(lit(1)).toBe(true);
+      expect(row()).toHaveClass('ring-2');
+      await user.unhover(screen.getAllByText('hinge.stl', { selector: '[tabindex]' })[0]!);
+      expect(lit(1)).toBe(false);
+      expect(row()).not.toHaveClass('ring-2');
+
+      // From the row: the object and the chip.
+      await user.hover(row());
+      expect(lit(1)).toBe(true);
+      expect(chip('hinge.stl')).toHaveClass('ring-2');
+      await user.unhover(row());
+
+      // From the object: the chip and the row.
+      await user.hover(screen.getByRole('button', { name: /^Object 1:/ }));
+      expect(chip('hinge.stl')).toHaveClass('ring-2');
+      expect(row()).toHaveClass('ring-2');
+    });
+
     it('lights up a part’s object when its chip is hovered, and lets go', async () => {
       const user = userEvent.setup();
       await show([PRINTING]);

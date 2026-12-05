@@ -11,7 +11,12 @@ The first release, for Prusa Connect v0.1.0-beta.3.
   group parts on beds, open beds in PrusaSlicer with each part's settings,
   take uploads from PrusaSlicer, check uploads against the requests, send beds
   to printers, drop or reprint parts while they print, and mark beds done.
+- A plate view of each bed: its objects where the slicer put them, with the
+  printer's numbers, lit together with their parts and crossed out when the
+  printer skipped them. Ended beds are reviewed on the plate too.
 - A visual builder for the request form.
+- Requests sorted by stage, submission or deadline. Requests waiting for their
+  requester's e-mail confirmation show greyed, and staff can confirm them.
 - Materials from Prusa's Materials extension, and automatic estimates through
   its server-slicing extension.
 - Camera snapshots on tracking pages, threaded e-mail, and an optional pickup

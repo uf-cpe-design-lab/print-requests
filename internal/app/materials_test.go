@@ -313,3 +313,18 @@ func TestAMaterialWithoutAPhotoHasNone(t *testing.T) {
 		})
 	}
 }
+
+func TestAColourWithNoOpacityIsShownSolid(t *testing.T) {
+	for in, want := range map[string]string{
+		"#00000000": "#000000ff", // a catalogue's black, written with no opacity
+		"#1A2B3C00": "#1A2B3Cff",
+		"#00000080": "#00000080", // translucent stays translucent
+		"#222f2eff": "#222f2eff",
+		"#abc":      "#abc",
+		"":          "",
+	} {
+		if got := app.Opaque(in); got != want {
+			t.Errorf("Opaque(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

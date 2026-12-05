@@ -21,6 +21,8 @@
     large = false,
     objects = [],
     showPlate = false,
+    highlight = undefined,
+    onhighlight = undefined,
   }: {
     bed: Bed;
     ondone: () => void;
@@ -28,6 +30,10 @@
     /** The objects of the bed's G-code as its plate draws them. */
     objects?: MapObject[];
     showPlate?: boolean;
+    /** The object lit on the bed's card, so its chip, its object and its
+     * row light up together. Without onhighlight the review lights its own. */
+    highlight?: number | undefined;
+    onhighlight?: ((id: number | undefined) => void) | undefined;
   } = $props();
 
   const api = heldApi();
@@ -49,7 +55,9 @@
   const keyOf = (p: Bed['parts'][number]) => `${p.request_id}/${p.part_id}`;
 
   // The object under the pointer, on the plate or through its part's row.
-  let lit = $state<number | undefined>(undefined);
+  let own = $state<number | undefined>(undefined);
+  const lit = $derived(onhighlight ? highlight : own);
+  const light = (id: number | undefined) => (onhighlight ? onhighlight(id) : (own = id));
   const plate = $derived(
     objects.map((o) => {
       const part = reviewed.find((p) => p.object_id === o.id);
@@ -84,7 +92,7 @@
     {/if}
   </p>
   {#if showPlate}
-    <BedMap objects={plate} bed={bed.gcode?.bed} highlight={lit} onhover={(id) => (lit = id)} onpick={toggle} />
+    <BedMap objects={plate} bed={bed.gcode?.bed} highlight={lit} onhover={light} onpick={toggle} />
     <p class="-mt-1 text-xs text-muted-foreground">Click a part on the plate to tick it for a reprint.</p>
   {/if}
   <ul class="flex flex-col gap-1.5">
@@ -98,8 +106,8 @@
             reprint[k] ? 'border-destructive bg-destructive/10' : 'border-border hover:bg-muted',
             p.object_id !== undefined && lit === p.object_id && 'ring-2 ring-primary',
           ]}
-          onpointerenter={() => (lit = p.object_id)}
-          onpointerleave={() => (lit = undefined)}
+          onpointerenter={() => light(p.object_id)}
+          onpointerleave={() => light(undefined)}
         >
           <Checkbox checked={!!reprint[k]} onCheckedChange={(on: boolean) => (reprint[k] = on)} class={large ? 'size-5' : ''} />
           <span class="flex min-w-0 flex-1 flex-col">

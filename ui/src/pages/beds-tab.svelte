@@ -836,7 +836,14 @@
               {:else if bed.status === 'finished'}
                 <div class="flex w-full flex-col gap-2">
                   <p class="text-xs text-muted-foreground">Ended {formatWhen(bed.ended_at)} ({bed.outcome})</p>
-                  <BedReview {bed} ondone={load} objects={mapOf(bed)} showPlate={hasMap(bed) && !!plateOpen[bed.id]} />
+                  <BedReview
+                    {bed}
+                    ondone={load}
+                    objects={mapOf(bed)}
+                    showPlate={hasMap(bed) && !!plateOpen[bed.id]}
+                    highlight={litIn(bed)}
+                    onhighlight={(id) => (hovered = id === undefined ? undefined : { bed: bed.id, object: id })}
+                  />
                 </div>
               {:else}
                 <span class="text-xs text-muted-foreground">Reviewed · {formatWhen(bed.updated_at)}</span>
@@ -1016,7 +1023,7 @@
         <h3 class="flex items-center gap-2 text-sm font-semibold">
           Waiting for a bed <Badge variant={waiting.length ? 'warning' : 'secondary'} size="sm">{waiting.length}</Badge>
         </h3>
-        <div class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-0.5">{@render waitingList()}</div>
+        <div class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain p-0.5">{@render waitingList()}</div>
       </section>
       {#each COLUMNS as column (column.id)}
         {@const inColumn = bedsIn(column.id)}
@@ -1029,7 +1036,7 @@
             {/if}
           </h3>
           {#if column.id !== 'done' || showDone}
-            <ul class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-y-auto overscroll-contain p-0.5">
+            <ul class="flex max-h-[calc(100dvh-15rem)] min-h-0 flex-col gap-2 overflow-x-hidden overflow-y-auto overscroll-y-contain p-0.5">
               {#each inColumn as bed (bed.id)}
                 {@render bedCard(bed, true)}
               {/each}

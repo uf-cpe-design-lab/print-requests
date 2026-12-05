@@ -145,7 +145,7 @@ func (s *Service) readStock(ctx context.Context) (Catalog, error) {
 
 			group, ok := groups[name]
 			if !ok {
-				group = &Choice{Name: name, ID: spool.MaterialUUID, Type: spool.Type, Color: spool.Color, InStock: true,
+				group = &Choice{Name: name, ID: spool.MaterialUUID, Type: spool.Type, Color: opaque(spool.Color), InStock: true,
 					Photo: spool.Photo && spool.MaterialUUID != "", URL: spool.URL}
 				groups[name] = group
 			}
@@ -234,4 +234,16 @@ func (s *Service) materialPhoto(ctx context.Context, id string) ([]byte, error) 
 	}
 
 	return answer.Body, nil
+}
+
+// opaque answers a colour a swatch can show. A catalogue that writes a
+// material's colour with no opacity at all, such as #00000000, means the
+// colour, not an invisible material, so the alpha is taken as full. A
+// translucent material keeps the alpha it has.
+func opaque(rgba string) string {
+	if len(rgba) == 9 && strings.HasPrefix(rgba, "#") && strings.EqualFold(rgba[7:], "00") {
+		return rgba[:7] + "ff"
+	}
+
+	return rgba
 }
