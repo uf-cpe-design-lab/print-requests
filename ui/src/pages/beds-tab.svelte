@@ -15,7 +15,6 @@
     CardHeader,
     CardTitle,
     Checkbox,
-    Chip,
     ConfirmDialog,
     EmptyState,
     RadioGroupItem,
@@ -30,17 +29,13 @@
     Label,
     Progress,
     Switch,
-    ToggleGroup,
-    ToggleGroupItem,
     toast,
   } from '@prusa/connect-ui/primitives';
   import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
   import ChevronUpIcon from '@lucide/svelte/icons/chevron-up';
   import SendIcon from '@lucide/svelte/icons/send';
   import FileBoxIcon from '@lucide/svelte/icons/file-box';
-  import ColumnsIcon from '@lucide/svelte/icons/columns-3';
   import LayersIcon from '@lucide/svelte/icons/layers';
-  import ListIcon from '@lucide/svelte/icons/list';
   import PlusIcon from '@lucide/svelte/icons/plus';
   import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
   import TriangleAlertIcon from '@lucide/svelte/icons/triangle-alert';
@@ -49,7 +44,9 @@
   import { onDestroy, onMount } from 'svelte';
 
   import ChoiceSelect from '../components/choice-select.svelte';
+  import BedMap, { type MapObject } from '../components/bed-map.svelte';
   import MaterialPill from '../components/material-pill.svelte';
+  import PartName from '../components/part-name.svelte';
   import TextInput from '../components/text-input.svelte';
   import { problemOf } from '../lib/api';
   import { JOB_PROGRESS_PATH, STATE_PATH, numberAt, textAt, type Device } from '@prusa/connect-ui/domain';
@@ -119,6 +116,40 @@
     dropOutcome = 'again';
     dropCancel = cancelBlocker(bed, part) === '';
   };
+  // The object under the pointer on a bed's map, or the part under it in a
+  // list: both light up together.
+  let hovered = $state<{ bed: string; object: number } | undefined>(undefined);
+  const hoverPart = (bed: Bed, part: Bed['parts'][number], on: boolean) => {
+    if (part.object_id === undefined) return;
+    hovered = on ? { bed: bed.id, object: part.object_id } : undefined;
+  };
+  const litIn = (bed: Bed) => (hovered?.bed === bed.id ? hovered.object : undefined);
+
+  // The objects of a bed's G-code as its map draws them: what each one is,
+  // its material's colour, and whether the printer skipped it.
+  const mapOf = (bed: Bed): MapObject[] =>
+    (bed.gcode?.objects ?? []).map((o) => {
+      const part = bed.parts.find((p) => p.object_id === o.id);
+      const reported = bed.objects?.find((r) => r.id === o.id);
+      const material = part?.material || part?.choices[0] || bed.material;
+      return {
+        id: o.id,
+        name: o.name,
+        polygon: o.polygon,
+        label: part ? `${part.label} ${partLabel(part)}` : o.name,
+        colour: material ? byName.get(material)?.color : undefined,
+        cancelled: !!reported?.cancelled || !!part?.cancelled,
+        off: part?.result === 'dropped' || part?.result === 'again',
+      };
+    });
+  const hasMap = (bed: Bed) => (bed.gcode?.objects ?? []).some((o) => (o.polygon?.length ?? 0) >= 3);
+  const pickObject = (bed: Bed, id: number) => {
+    const part = bed.parts.find((p) => p.object_id === id);
+    if (part && (bed.status === 'printing' || bed.status === 'sending') && part.result !== 'dropped' && part.result !== 'again') {
+      openDrop(bed, part);
+    }
+  };
+
   const confirmDrop = async () => {
     const target = dropping;
     if (!target) return;
@@ -208,7 +239,6 @@
         return { value: name, label: `${name}${type ? ` · ${type}` : ''} (${n} part${n === 1 ? '' : 's'})` };
       });
   });
-  let waitingOpen = $state(true);
   let showCameras = $state(true);
   const WAITING_SHOWN = 6;
   let waitingAll = $state(false);
@@ -497,7 +527,7 @@
     return out;
   };
 
-  // The beds by state, ready to print first. Done beds show only when asked.
+  // The beds by stage, one column each. Done beds show only when asked.
   type BedFilter = 'ready' | 'gcode' | 'printing' | 'review' | 'done' | 'all';
   const BED_FILTERS: { id: BedFilter; label: string; test: (b: Bed) => boolean }[] = [
     { id: 'all', label: 'All', test: (b) => b.status !== 'archived' },
@@ -507,37 +537,6 @@
     { id: 'review', label: 'To review', test: (b) => b.status === 'finished' },
     { id: 'done', label: 'Done', test: (b) => b.status === 'reviewed' },
   ];
-  const FILTER_KEY = 'print-requests.beds.filter';
-  const remembered = (): BedFilter => {
-    try {
-      const kept = localStorage.getItem(FILTER_KEY);
-      return BED_FILTERS.some((f) => f.id === kept) ? (kept as BedFilter) : 'ready';
-    } catch {
-      return 'ready';
-    }
-  };
-  let bedFilter = $state<BedFilter>(remembered());
-
-  // Columns, one a stage along the timeline, or one list with filters.
-  type View = 'columns' | 'list';
-  const VIEW_KEY = 'print-requests.beds.view';
-  const rememberedView = (): View => {
-    try {
-      return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'columns';
-    } catch {
-      return 'columns';
-    }
-  };
-  let view = $state<View>(rememberedView());
-  const chooseView = (next: string) => {
-    if (next !== 'columns' && next !== 'list') return;
-    view = next;
-    try {
-      localStorage.setItem(VIEW_KEY, next);
-    } catch {
-      // A browser that keeps nothing still switches.
-    }
-  };
   let showDone = $state(false);
   const COLUMNS: { id: BedFilter; label: string }[] = [
     { id: 'gcode', label: 'To be sliced' },
@@ -547,20 +546,6 @@
     { id: 'done', label: 'Done' },
   ];
   const bedsIn = (id: BedFilter) => sorted.filter(BED_FILTERS.find((f) => f.id === id)!.test);
-  const chooseFilter = (id: BedFilter) => {
-    bedFilter = id;
-    try {
-      localStorage.setItem(FILTER_KEY, id);
-    } catch {
-      // A browser that keeps nothing still filters.
-    }
-  };
-  const countOf = (id: BedFilter) => beds.filter(BED_FILTERS.find((f) => f.id === id)!.test).length;
-  const shownBeds = $derived(sorted.filter(BED_FILTERS.find((f) => f.id === bedFilter)!.test));
-  // Where the beds are when the chosen filter holds none.
-  const elsewhere = $derived(
-    BED_FILTERS.filter((f) => f.id !== bedFilter && f.id !== 'all' && f.id !== 'done').map((f) => ({ ...f, n: countOf(f.id) })).filter((f) => f.n > 0),
-  );
 </script>
 
 {#snippet bedCard(bed: Bed, compact: boolean)}
@@ -583,32 +568,43 @@
         {/if}
         <Card density="compact" tone={bed.status === 'finished' ? 'attention' : 'default'}>
           <CardContent class="flex flex-col gap-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium">{bed.name}</span>
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <span class="min-w-0 truncate font-medium" title={bed.name}>{bed.name}</span>
               <Badge variant={STATUS_TONE[stageOf(bed)] ?? 'default'}>{stageText(bed)}</Badge>
               {#if bed.material}<MaterialPill name={bed.material} choice={byName.get(bed.material)} />{/if}
               {#if bed.model}<Badge variant="outline" size="sm">Sliced for {bed.model}</Badge>{/if}
               {#if bed.checks?.some((c) => c.level === 'warning')}
                 <Badge variant="warning" size="sm">{bed.checks.filter((c) => c.level === 'warning').length} to check</Badge>
               {/if}
-              {#if bed.gcode}
-                <span class="ms-auto text-xs text-muted-foreground">
-                  {bed.gcode.name} · {formatDuration(bed.gcode.seconds)}{bed.gcode.grams ? ` · ${Math.round(bed.gcode.grams)} g` : ''}
-                </span>
-              {/if}
             </div>
+            {#if bed.gcode}
+              <span class="-mt-1 flex min-w-0 gap-1 text-xs text-muted-foreground">
+                <span class="min-w-0 truncate" title={bed.gcode.name}>{bed.gcode.name}</span>
+                <span class="shrink-0 whitespace-nowrap">· {formatDuration(bed.gcode.seconds)}{bed.gcode.grams ? ` · ${Math.round(bed.gcode.grams)} g` : ''}</span>
+              </span>
+            {/if}
 
             <ul class="flex flex-wrap gap-1.5 text-xs">
               {#each bed.parts as p (p.part_id)}
                 <li
                   class={[
-                    'flex items-center gap-1 rounded-badge border px-1.5 py-0.5',
+                    'flex max-w-full min-w-0 items-center gap-1 rounded-badge border px-1.5 py-0.5',
                     p.result === 'reprint' ? 'border-destructive text-destructive-text' : 'border-border',
+                    p.object_id !== undefined && litIn(bed) === p.object_id && 'bg-primary/10 ring-2 ring-primary',
                   ]}
                   title="{p.title}, {p.requester}{p.settings ? ` · ${settingsLine({ ...p.settings, copies: 1 })}` : ''}{p.object ? ` · object ${p.object}` : ' · no object matched in the G-code'}"
                 >
-                  <span class="text-muted-foreground">{p.label}</span>
-                  <span class={p.result === 'dropped' || p.result === 'again' ? 'line-through' : ''}>{partLabel(p)}</span>
+                  <span class="shrink-0 text-muted-foreground">{p.label}</span>
+                  <PartName
+                    name={partLabel(p)}
+                    requestId={p.request_id}
+                    fileId={p.file_id}
+                    colour={byName.get(p.material || p.choices[0] || bed.material || '')?.color}
+                    class={p.result === 'dropped' || p.result === 'again' ? 'line-through' : ''}
+                    onhover={(on) => hoverPart(bed, p, on)}
+                  />
+                  {#if p.object_id !== undefined && bed.status !== 'draft'}<span class="shrink-0 text-muted-foreground tabular-nums" title="Object {p.object_id} on the printer">({p.object_id})</span>{/if}
+                  {#if p.cancelled}<span class="shrink-0 text-destructive-text" title="Skipped on the printer">✕</span>{/if}
                   {#if !p.object && bed.gcode}<TriangleAlertIcon class="size-3 text-warning-text" aria-label="no object matched" />{/if}
                   {#if stalePart(p, bed.status)}
                     <CircleAlertIcon class="size-3.5 text-warning-text" aria-label={stalePart(p, bed.status)}>
@@ -625,6 +621,16 @@
                 </li>
               {/each}
             </ul>
+
+            {#if hasMap(bed) && bed.status !== 'reviewed' && bed.status !== 'archived'}
+              <BedMap
+                objects={mapOf(bed)}
+                bed={bed.gcode?.bed}
+                highlight={litIn(bed)}
+                onhover={(id) => (hovered = id === undefined ? undefined : { bed: bed.id, object: id })}
+                onpick={bed.status === 'printing' || bed.status === 'sending' ? (id) => pickObject(bed, id) : undefined}
+              />
+            {/if}
 
             {#if (bed.status === 'draft' || bed.status === 'prepared') && bed.checks?.length}
               <Alert variant={bed.checks.some((c) => c.level === 'warning') ? 'warning' : 'default'}>
@@ -675,10 +681,10 @@
                       <ul class="flex flex-col gap-1 ps-1 text-xs">
                         {#each group.parts as p (p.part_id)}
                           <li class="flex flex-col gap-0.5">
-                            <span class="flex flex-wrap items-center gap-1.5">
+                            <span class="flex min-w-0 flex-wrap items-center gap-1.5">
                               <span class="text-muted-foreground">{p.label}</span>
-                              <span class="font-medium">{partLabel(p)}</span>
-                              <span class="text-muted-foreground">{p.requester}</span>
+                              <PartName name={partLabel(p)} requestId={p.request_id} fileId={p.file_id} class="font-medium" />
+                              <span class="min-w-0 truncate text-muted-foreground">{p.requester}</span>
                               {#if p.needed_by}<Badge variant="warning" size="sm">by {p.needed_by}</Badge>{/if}
                             </span>
                             {#if p.description}<span class="line-clamp-2 text-muted-foreground" title={p.description}>“{p.description}”</span>{/if}
@@ -695,7 +701,7 @@
 
             {#if bed.status !== 'archived' && (!compact || bed.status === 'draft' || bed.status === 'prepared')}
               <div class="flex flex-col gap-2 rounded-input border border-border p-2">
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="flex min-w-0 flex-wrap items-center gap-2">
                   <FileBoxIcon class="size-4 text-muted-foreground" aria-hidden="true" />
                   {#if bed.project}
                     <span class="min-w-0 truncate text-sm">{bed.project.name}</span>
@@ -868,17 +874,17 @@
           {:else}
             {#each waitingAll ? waitingGroups : waitingGroups.slice(0, WAITING_SHOWN) as [requestId, group] (requestId)}
               <div class="flex flex-col gap-1.5 rounded-card border border-border p-3">
-                <div class="flex flex-wrap items-center gap-2 text-sm">
+                <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
                   <span class="font-mono text-xs text-muted-foreground">{group.label}</span>
-                  <span class="font-medium">{group.title}</span>
-                  <span class="text-muted-foreground">{group.requester}</span>
+                  <span class="min-w-0 truncate font-medium" title={group.title}>{group.title}</span>
+                  <span class="min-w-0 truncate text-muted-foreground">{group.requester}</span>
                   {#if group.needed}<Badge variant="warning" size="sm">by {group.needed}</Badge>{/if}
                   <Button class="ms-auto" variant="secondary" size="sm" onclick={() => startNew(group.rows)}>New bed from these</Button>
                 </div>
                 <ul class="flex flex-col gap-1">
                   {#each group.rows as c (c.part.id)}
-                    <li class="flex flex-wrap items-center gap-2 text-sm">
-                      <span>{partLabel(c.part)}</span>
+                    <li class="flex min-w-0 flex-wrap items-center gap-2 text-sm">
+                      <PartName name={partLabel(c.part)} requestId={c.request_id} fileId={c.part.file_id} colour={byName.get(c.choices[0] ?? '')?.color} />
                       {#if c.settings}<span class="text-xs text-muted-foreground">{settingsLine({ ...c.settings, copies: 1 })}</span>{/if}
                       {#if c.choices.length}<MaterialPill name={c.choices[0]!} choice={byName.get(c.choices[0]!)} />{/if}
                       {#if c.part.prints > 0}<Badge variant="destructive" size="sm">reprint</Badge>{/if}
@@ -912,32 +918,8 @@
       <Label class="flex items-center gap-2 text-sm font-normal">
         <Switch checked={showCameras} onCheckedChange={(on: boolean) => (showCameras = on)} /> Cameras
       </Label>
-      <ToggleGroup type="single" aria-label="How to show the beds" value={view} onValueChange={(next: string) => chooseView(next)}>
-        <ToggleGroupItem value="columns"><ColumnsIcon aria-hidden="true" /> Columns</ToggleGroupItem>
-        <ToggleGroupItem value="list"><ListIcon aria-hidden="true" /> List</ToggleGroupItem>
-      </ToggleGroup>
     </div>
 
-    {#if view === 'list'}
-    <Card density="compact">
-      <CardHeader class="flex flex-row items-center justify-between gap-2">
-        <CardTitle class="flex items-center gap-2">
-          Waiting for a bed
-          <Badge variant={waiting.length ? 'info' : 'secondary'}>{waiting.length} part{waiting.length === 1 ? '' : 's'}</Badge>
-        </CardTitle>
-        {#if waiting.length}
-          <Button variant="ghost" size="icon-sm" label={waitingOpen ? 'Fold the waiting parts' : 'Show the waiting parts'} onclick={() => (waitingOpen = !waitingOpen)}>
-            {#if waitingOpen}<ChevronUpIcon aria-hidden="true" />{:else}<ChevronDownIcon aria-hidden="true" />{/if}
-          </Button>
-        {/if}
-      </CardHeader>
-      {#if waitingOpen}
-        <CardContent class="flex flex-col gap-2">
-          {@render waitingList()}
-        </CardContent>
-      {/if}
-    </Card>
-    {/if}
   {:else}
     <Card>
       <CardHeader>
@@ -972,8 +954,8 @@
             <li class="flex flex-col gap-2 rounded-card border border-border p-3">
               <div class="flex flex-wrap items-center gap-2 text-sm">
                 <span class="font-mono text-xs text-muted-foreground">{group.label}</span>
-                <span class="font-medium">{group.title}</span>
-                <span class="text-muted-foreground">{group.requester}</span>
+                <span class="min-w-0 truncate font-medium" title={group.title}>{group.title}</span>
+                <span class="min-w-0 truncate text-muted-foreground">{group.requester}</span>
                 {#if group.needed}<Badge variant="warning" size="sm">by {group.needed}</Badge>{/if}
                 <Button variant="link" size="sm" onclick={() => group.rows.forEach((r) => (chosen[key(r.request_id, r.part.id)] = true))}>
                   Pick all
@@ -987,7 +969,7 @@
                       checked={!!chosen[key(c.request_id, c.part.id)]}
                       onCheckedChange={(on: boolean) => (chosen[key(c.request_id, c.part.id)] = on)}
                     />
-                    <span class="font-medium">{partLabel(c.part)}</span>
+                    <PartName name={partLabel(c.part)} requestId={c.request_id} fileId={c.part.file_id} class="font-medium" />
                     {#if c.settings}<span class="text-xs text-muted-foreground">{settingsLine({ ...c.settings, copies: 1 })}</span>{/if}
                     {#if material && !c.first && c.choices.length}<Badge variant="outline" size="sm">backup material</Badge>{/if}
                     {#if !material && c.choices.length}<MaterialPill name={c.choices[0]!} choice={byName.get(c.choices[0]!)} />{/if}
@@ -1013,9 +995,9 @@
     </Card>
   {/if}
 
-  {#if !building && view === 'columns'}
+  {#if !building}
     <div class="flex gap-3 overflow-x-auto pb-2" role="list" aria-label="Beds by stage">
-      <section class="flex w-72 shrink-0 flex-col gap-2 @6xl:w-80" role="listitem" aria-label="Waiting for a bed">
+      <section class="flex w-72 min-w-0 shrink-0 flex-col gap-2 @6xl:w-80" role="listitem" aria-label="Waiting for a bed">
         <h3 class="flex items-center gap-2 text-sm font-semibold">
           Waiting for a bed <Badge variant={waiting.length ? 'warning' : 'secondary'} size="sm">{waiting.length}</Badge>
         </h3>
@@ -1023,7 +1005,7 @@
       </section>
       {#each COLUMNS as column (column.id)}
         {@const inColumn = bedsIn(column.id)}
-        <section class="flex w-72 shrink-0 flex-col gap-2 @6xl:w-80" role="listitem" aria-label={column.label}>
+        <section class="flex w-72 min-w-0 shrink-0 flex-col gap-2 @6xl:w-80" role="listitem" aria-label={column.label}>
           <h3 class="flex items-center gap-2 text-sm font-semibold">
             {column.label}
             <Badge variant={column.id === 'ready' && inColumn.length ? 'success' : 'secondary'} size="sm">{inColumn.length}</Badge>
@@ -1046,46 +1028,6 @@
     </div>
   {/if}
 
-  {#if view === 'list'}
-  {#if !building && beds.some((b) => b.status !== 'archived')}
-    <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Show beds">
-      {#each BED_FILTERS as f (f.id)}
-        <Chip selected={bedFilter === f.id} count={countOf(f.id)} onclick={() => chooseFilter(f.id)}>{f.label}</Chip>
-      {/each}
-    </div>
-  {/if}
-
-  {#if !building && shownBeds.length === 0}
-    <Card>
-      <CardContent>
-        {#if !beds.some((b) => b.status !== 'archived')}
-          <EmptyState headingLevel="h2" icon={LayersIcon} heading="No beds yet" description="A bed groups parts that print together on one plate." />
-        {:else}
-          <EmptyState
-            headingLevel="h2"
-            icon={LayersIcon}
-            heading={`Nothing ${BED_FILTERS.find((f) => f.id === bedFilter)!.label.toLowerCase()}`}
-            description={elsewhere.length
-              ? elsewhere.map((f) => `${f.n} bed${f.n === 1 ? '' : 's'}: ${f.label.toLowerCase()}`).join(' · ')
-              : 'No bed is in this state.'}
-          >
-            {#snippet action()}
-              {#if elsewhere.length}
-                <Button size="sm" variant="secondary" onclick={() => chooseFilter(elsewhere[0]!.id)}>Show {elsewhere[0]!.label.toLowerCase()}</Button>
-              {/if}
-            {/snippet}
-          </EmptyState>
-        {/if}
-      </CardContent>
-    </Card>
-  {/if}
-
-  <ul class="grid items-start gap-3 @3xl:grid-cols-2">
-    {#each shownBeds as bed (bed.id)}
-      {@render bedCard(bed, false)}
-    {/each}
-  </ul>
-  {/if}
 </div>
 
 {#if dropping}
@@ -1099,8 +1041,15 @@
     <DialogContent class="max-w-md">
       <DialogHeader>
         <DialogTitle>Take {partLabel(dropping.part)} off {dropping.bed.name}?</DialogTitle>
-        <DialogDescription>{dropping.part.label} {dropping.part.title}, {dropping.part.requester}</DialogDescription>
+        <DialogDescription>
+          {dropping.part.label} {dropping.part.title}, {dropping.part.requester}{dropping.part.object_id !== undefined
+            ? ` · object ${dropping.part.object_id} on the printer`
+            : ''}
+        </DialogDescription>
       </DialogHeader>
+      {#if hasMap(dropping.bed)}
+        <BedMap objects={mapOf(dropping.bed)} bed={dropping.bed.gcode?.bed} highlight={dropping.part.object_id} class="max-h-64" />
+      {/if}
       <RadioGroup value={dropOutcome} onValueChange={(v: string) => (dropOutcome = v)} aria-label="What happens to the part">
         <Label class="flex items-center gap-2 font-normal"><RadioGroupItem value="again" id="drop-again" />
           <span><strong class="font-medium">Reprint:</strong> gets dropped from the current bed.</span></Label>

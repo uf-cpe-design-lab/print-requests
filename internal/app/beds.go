@@ -299,7 +299,7 @@ func (s *Service) AttachGcode(bedID, staged, name, who string) (*store.Bed, erro
 
 		bed.Gcode = &store.GcodeFile{
 			Name: name, Size: info.Size(), SHA256: sum, Path: rel,
-			Seconds: meta.Seconds, Grams: meta.Grams, Labels: meta.Labels, Objects: objectsOf(meta),
+			Seconds: meta.Seconds, Grams: meta.Grams, Labels: meta.Labels, Objects: objectsOf(meta), Bed: meta.Bed,
 		}
 		bed.Model = meta.Model
 		bed.Status = store.BedPrepared
@@ -807,6 +807,19 @@ func (s *Service) JobStarted(device string, started event.JobStarted) {
 
 var errNoChange = errors.New("no change")
 
+// startedBefore reports whether a print that ended began, or ended, before a
+// bed was sent, with a minute's grace for the clocks of host and printer.
+func startedBefore(settled event.JobSettled, sent *time.Time) bool {
+	if sent == nil {
+		return false
+	}
+
+	limit := sent.Add(-time.Minute)
+
+	return (!settled.Started.IsZero() && settled.Started.Before(limit)) ||
+		(!settled.Ended.IsZero() && settled.Ended.Before(limit))
+}
+
 // JobSettled records the end of a bed's print and what the printer said
 // about each object. objects is nil when the printer reported none.
 func (s *Service) JobSettled(device string, settled event.JobSettled, objects []deviceapi.JobObject) {
@@ -822,6 +835,13 @@ func (s *Service) JobSettled(device string, settled event.JobSettled, objects []
 			}
 
 			if candidate.JobID != "" && candidate.JobID != settled.JobID {
+				continue
+			}
+
+			// A bed that no print has claimed yet takes only the end of a print
+			// that began after it was sent. A printer that reconnects repeats
+			// the end of its last print, which is not this bed's.
+			if candidate.JobID == "" && startedBefore(settled, candidate.StartedAt) {
 				continue
 			}
 
@@ -901,6 +921,8 @@ func (s *Service) RereadGcode() {
 
 	_ = s.Store.Update(func(st *store.State) error {
 		for _, bed := range st.Beds {
+			addShapes(s, bed)
+
 			if bed.Gcode == nil || bed.Status == store.BedArchived ||
 				(bed.Model != "" && len(bed.Gcode.Labels) > 0 && len(bed.Gcode.Objects) > 0 && bed.Checks != nil) {
 				continue
@@ -935,11 +957,39 @@ func (s *Service) RereadGcode() {
 	})
 }
 
+// addShapes gives a bed's G-code the outlines of its objects and of the bed,
+// for a file read before this module kept them. It changes nothing else.
+func addShapes(s *Service, bed *store.Bed) {
+	if bed.Gcode == nil || bed.Status == store.BedArchived || bed.Gcode.Bed != nil {
+		return
+	}
+
+	meta, err := gcode.Read(s.Store.Abs(bed.Gcode.Path))
+	if err != nil {
+		return
+	}
+
+	// A file without a bed_shape is read again at the next start: only its
+	// metadata, which is quick.
+	bed.Gcode.Bed = meta.Bed
+
+	shapes := map[int][][2]float64{}
+	for _, object := range meta.Objects {
+		shapes[object.ID] = object.Polygon
+	}
+
+	for i := range bed.Gcode.Objects {
+		if bed.Gcode.Objects[i].Polygon == nil {
+			bed.Gcode.Objects[i].Polygon = shapes[bed.Gcode.Objects[i].ID]
+		}
+	}
+}
+
 // objectsOf answers the objects of a G-code with their printer numbers.
 func objectsOf(meta gcode.Info) []store.GcodeObject {
 	out := make([]store.GcodeObject, 0, len(meta.Objects))
 	for _, object := range meta.Objects {
-		out = append(out, store.GcodeObject{ID: object.ID, Name: object.Name})
+		out = append(out, store.GcodeObject{ID: object.ID, Name: object.Name, Polygon: object.Polygon})
 	}
 
 	return out

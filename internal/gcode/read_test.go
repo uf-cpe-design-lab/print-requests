@@ -90,7 +90,7 @@ func TestPlainGcodeMetadata(t *testing.T) {
 		t.Fatalf("labels %q", info.Labels)
 	}
 
-	if !reflect.DeepEqual(info.Objects, []Object{{0, "Bracket v2.stl"}, {1, "knob"}}) {
+	if !reflect.DeepEqual(info.Objects, []Object{{ID: 0, Name: "Bracket v2.stl"}, {ID: 1, Name: "knob"}}) {
 		t.Fatalf("objects %+v", info.Objects)
 	}
 
@@ -135,7 +135,7 @@ func TestObjectsInfoComesFirst(t *testing.T) {
 	info := parse(`; objects_info = {"objects":[{"name":"#0001 base id:0 copy 0"},{"name":"#0001 lid"}]}` + "\n" +
 		"M486 S1 A\"lid renamed\"\nM486 S2 A\"#0001 extra\"\n")
 
-	if !reflect.DeepEqual(info.Objects, []Object{{0, "#0001 base"}, {1, "#0001 lid"}, {2, "#0001 extra"}}) {
+	if !reflect.DeepEqual(info.Objects, []Object{{ID: 0, Name: "#0001 base"}, {ID: 1, Name: "#0001 lid"}, {ID: 2, Name: "#0001 extra"}}) {
 		t.Fatalf("objects %+v", info.Objects)
 	}
 
@@ -145,7 +145,7 @@ func TestObjectsInfoComesFirst(t *testing.T) {
 
 	// objects_info that is not JSON is left out; the M486 labels still count.
 	info = parse("; objects_info = {broken}\nM486 S4 A\"gear\"\n")
-	if !reflect.DeepEqual(info.Objects, []Object{{4, "gear"}}) {
+	if !reflect.DeepEqual(info.Objects, []Object{{ID: 4, Name: "gear"}}) {
 		t.Fatalf("objects %+v", info.Objects)
 	}
 }

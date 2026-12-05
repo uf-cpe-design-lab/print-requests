@@ -726,3 +726,28 @@ func TestOldGcodeIsReadAgain(t *testing.T) {
 		t.Errorf("the checks read:\n%s", checkTexts(got))
 	}
 }
+
+// A printer that reconnects repeats the end of its last print. A bed just
+// sent to it, which no print has claimed yet, must not take that end.
+func TestTheEndOfAnEarlierPrintDoesNotEndANewBed(t *testing.T) {
+	h := newHarness(t, nil)
+	request := approved(t, h, h.upload("a.stl", "x"))
+	bed := attach(t, h, must(h.svc.SaveBed("", app.BedInput{Parts: refsOf(request)}, "user:staff")), "G28\n")
+	must(h.svc.StartBed(context.Background(), bed.ID, "mk4-1", "user:staff"))
+
+	earlier := event.JobSettled{JobID: "old", Outcome: event.JobUnknown,
+		Started: h.clock.Add(-2 * time.Hour), Ended: h.clock.Add(-5 * time.Minute)}
+	h.svc.JobSettled("mk4-1", earlier, []deviceapi.JobObject{{ID: 0}, {ID: 1}})
+
+	got := must(h.svc.FindBed(bed.ID))
+	if got.Status != store.BedSending || got.JobID != "" || len(got.Objects) != 0 {
+		t.Fatalf("the earlier print ended the new bed: %s, job %q, objects %v", got.Status, got.JobID, got.Objects)
+	}
+
+	// The bed's own print, begun after it was sent, still ends it.
+	h.svc.JobSettled("mk4-1", event.JobSettled{JobID: "new", Outcome: event.JobFinished, Started: h.clock, Ended: h.clock}, nil)
+
+	if got := must(h.svc.FindBed(bed.ID)); got.Status != store.BedFinished || got.JobID != "new" {
+		t.Fatalf("the bed's own print left it %s, job %q", got.Status, got.JobID)
+	}
+}

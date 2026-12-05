@@ -256,6 +256,8 @@ type GcodeFile struct {
 	Labels  []string `json:"labels,omitempty"` // object names the slicer wrote
 	// Objects are the objects with the number the printer cancels them by.
 	Objects []GcodeObject `json:"objects,omitempty"`
+	// Bed is the printable area's outline in millimetres, from the slicer.
+	Bed [][2]float64 `json:"bed,omitempty"`
 }
 
 // Check is one finding about a bed's G-code or project against what its
@@ -271,6 +273,9 @@ type Check struct {
 type GcodeObject struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
+	// Polygon is the object's outline on the bed in millimetres, when the
+	// slicer wrote one.
+	Polygon [][2]float64 `json:"polygon,omitempty"`
 }
 
 // BedPart ties a part of a request to a bed, and to the object the printer

@@ -203,6 +203,8 @@ export interface BedPart {
   description?: string;
   answers?: Answer[];
   object_id?: number;
+  /** The part's file, for its 3D preview. */
+  file_id?: string;
 }
 
 /** What an uploaded G-code or project does not agree on with the parts. */
@@ -220,7 +222,17 @@ export interface Bed {
   status: 'draft' | 'prepared' | 'sending' | 'printing' | 'finished' | 'reviewed' | 'archived';
   material?: string;
   model?: string;
-  gcode?: { name: string; size: number; seconds?: number; grams?: number; labels?: string[] };
+  gcode?: {
+    name: string;
+    size: number;
+    seconds?: number;
+    grams?: number;
+    labels?: string[];
+    /** The objects with their printer numbers and, when the slicer wrote them, their outlines. */
+    objects?: { id: number; name: string; polygon?: [number, number][] }[];
+    /** The printable area's outline in millimetres. */
+    bed?: [number, number][];
+  };
   project?: BedProject;
   parts: BedPart[];
   device?: string;

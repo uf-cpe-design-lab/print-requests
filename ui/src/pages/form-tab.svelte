@@ -480,7 +480,7 @@
       Every form also asks for the requester’s name and e-mail address and takes the model files.
     </p>
 
-    {@render questionList('Asked once per request', 'About the whole request, such as the course or team.', requestFields, 'request')}
+    {@render questionList('Asked once per request', 'About the whole request, such as the team or project.', requestFields, 'request')}
     {@render questionList(
       'Asked for every part',
       'Answered once for all parts, and each part may change its own. The print settings are here.',
@@ -496,7 +496,7 @@
       <DialogTitle>Export or import the form</DialogTitle>
       <DialogDescription>Copy this to keep it or to move it to another server. Paste a form here and import it to replace this one.</DialogDescription>
     </DialogHeader>
-    <Textarea bind:value={importText} rows={16} class="font-mono text-xs" aria-label="The form as JSON" />
+    <Textarea bind:value={importText} rows={16} resizable class="max-h-[60vh] font-mono text-xs" aria-label="The form as JSON" />
     {#if importProblem}<p class="text-sm text-destructive-text">{importProblem}</p>{/if}
     <DialogFooter>
       <Button variant="ghost" onclick={copyJson}>Copy</Button>
@@ -511,7 +511,8 @@
   description="Your questions are replaced by the default ones. Nothing changes on the portal until you save."
   confirmLabel="Start over"
   onConfirm={() => {
-    if (answer) spec = structuredClone(answer.default);
+    // answer is reactive state, a proxy structuredClone cannot copy.
+    if (answer) spec = $state.snapshot(answer.default);
     resetting = false;
   }}
 />

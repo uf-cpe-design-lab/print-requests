@@ -19,6 +19,7 @@
     EmptyState,
     ListingNoMatch,
     ListingSearch,
+    ListingSort,
     ListingSkeleton,
     PageHeader,
   } from '@prusa/connect-ui/primitives';
@@ -53,7 +54,7 @@
   ];
 
   let tab = $state('board');
-  let filter = $state<Filter>('all');
+  let filter = $state<Filter>('open');
   let search = $state('');
   let rows = $state<Summary[]>([]);
   let loaded = $state(false);
@@ -64,20 +65,42 @@
   const count = (f: (typeof FILTERS)[number]) =>
     rows.filter((r) => (f.statuses.length ? f.statuses.includes(r.status) : r.status !== 'unconfirmed')).length;
 
+  // How the list is ordered: by where a request is in its life, by when it
+  // was sent, or by when it is needed.
+  const SORTS = [
+    { field: 'stage', label: 'Stage', order: 'asc' },
+    { field: 'submitted', label: 'Submitted', order: 'desc' },
+    { field: 'needed', label: 'Needed by', order: 'asc' },
+  ] as const;
+  const STAGE = ['unconfirmed', 'submitted', 'changes', 'approved', 'printing', 'ready', 'picked_up', 'completed', 'rejected', 'canceled'];
+  let sortField = $state<string>('stage');
+  let sortOrder = $state<'asc' | 'desc'>('asc');
+
+  const stageOf = (status: string) => {
+    const at = STAGE.indexOf(status);
+    return at === -1 ? STAGE.length : at;
+  };
+  const byField = (a: Summary, b: Summary): number => {
+    if (sortField === 'stage') return stageOf(a.status) - stageOf(b.status);
+    if (sortField === 'needed') {
+      // A request with no deadline goes last either way.
+      if (!a.needed_by || !b.needed_by) return 0;
+      return a.needed_by.localeCompare(b.needed_by);
+    }
+    return a.created_at.localeCompare(b.created_at);
+  };
+
   const shown = $derived.by(() => {
     const chosen = FILTERS.find((f) => f.id === filter)!;
     const needle = search.trim().toLowerCase();
+    const flip = sortOrder === 'desc' ? -1 : 1;
     return rows
       .filter((r) => (chosen.statuses.length ? chosen.statuses.includes(r.status) : true))
       .filter((r) => !needle || `${r.label} ${r.title} ${r.name} ${r.email} ${r.group}`.toLowerCase().includes(needle))
       .sort((a, b) => {
-        // Earliest deadline first, then oldest.
-        if ((a.needed_by ?? '') !== (b.needed_by ?? '')) {
-          if (!a.needed_by) return 1;
-          if (!b.needed_by) return -1;
-          return a.needed_by < b.needed_by ? -1 : 1;
-        }
-        return a.created_at < b.created_at ? -1 : 1;
+        if (sortField === 'needed' && !a.needed_by !== !b.needed_by) return a.needed_by ? -1 : 1;
+        // Within a stage or a day, the oldest request first.
+        return flip * byField(a, b) || a.created_at.localeCompare(b.created_at);
       });
   });
 
@@ -134,8 +157,19 @@
       {#each FILTERS as f (f.id)}
         <Chip selected={filter === f.id} count={count(f)} onclick={() => (filter = f.id)}>{f.label}</Chip>
       {/each}
+      <div class="ms-auto">
+        <ListingSort
+          choices={SORTS}
+          field={sortField}
+          order={sortOrder}
+          onSort={(field: string, order: 'asc' | 'desc') => {
+            sortField = field;
+            sortOrder = order;
+          }}
+        />
+      </div>
       <ListingSearch
-        class="ms-auto w-full @md:w-64"
+        class="w-full @md:w-64"
         value={search}
         onValue={(next) => (search = next)}
         label="Search the requests"
@@ -247,7 +281,7 @@
         <TabsTrigger value={t.id} class="min-h-11">
           <span>{t.label}</span>
           {#if t.id === 'board' && toReview > 0}
-            <Badge variant="info" class="ms-1 tabular-nums" title="New requests to review">{toReview} new</Badge>
+            <Badge variant={statusTone('submitted')} class="ms-1 tabular-nums" title="New requests to review">{toReview} new</Badge>
           {/if}
           {#if t.id === 'beds' && bedsReady > 0}
             <Badge variant="success" class="ms-1 tabular-nums" title="Beds sliced and ready to send to a printer">{bedsReady} ready</Badge>

@@ -8,7 +8,7 @@
   import XIcon from '@lucide/svelte/icons/x';
 
   import { fuzzyMatch } from '../lib/fuzzy';
-  import type { Choice } from '../lib/types';
+  import { materialLabel, type Choice } from '../lib/types';
   import MaterialPill from './material-pill.svelte';
 
   let {
@@ -53,14 +53,15 @@
   {#if value.length}
     <ol class="flex flex-wrap gap-2" aria-label="Chosen materials, first choice first">
       {#each value as name, i (name)}
+        {@const label = materialLabel(name, byName.get(name))}
         <li class="flex items-center gap-0.5">
           <MaterialPill {name} choice={byName.get(name)} order={i + 1} />
           {#if i > 0}
-            <Button variant="ghost" size="icon-sm" label="Make {name} choice {i}" onclick={() => raise(i)}>
+            <Button variant="ghost" size="icon-sm" label="Make {label} choice {i}" onclick={() => raise(i)}>
               <ArrowUpIcon aria-hidden="true" />
             </Button>
           {/if}
-          <Button variant="ghost" size="icon-sm" label="Remove {name}" onclick={() => remove(i)}>
+          <Button variant="ghost" size="icon-sm" label="Remove {label}" onclick={() => remove(i)}>
             <XIcon aria-hidden="true" />
           </Button>
         </li>

@@ -432,6 +432,8 @@ type BedPartView struct {
 	// ObjectID is the printer's number for the part's object, when the
 	// G-code names it; a printing part can be skipped on the printer by it.
 	ObjectID *int `json:"object_id,omitempty"`
+	// FileID is the part's file, for its 3D preview.
+	FileID string `json:"file_id,omitempty"`
 }
 
 // PublicProject is a bed's project without its place on disk.
@@ -483,7 +485,7 @@ func bedView(st *store.State, bed *store.Bed) BedView {
 			row.NeededBy, row.Notes = request.Options.NeededBy, request.Options.Notes
 
 			if part, err := request.Part(ref.PartID); err == nil {
-				row.Name, row.Copy, row.Status = part.Name, part.Copy, part.Status
+				row.Name, row.Copy, row.Status, row.FileID = part.Name, part.Copy, part.Status, part.FileID
 
 				row.Choices = slices.Clone(request.Choices(part))
 

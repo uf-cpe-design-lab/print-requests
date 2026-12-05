@@ -30,6 +30,8 @@ type Info struct {
 	// Config are the print's main settings, as the slicer wrote them, by
 	// key: the ones in ConfigKeys that the file holds.
 	Config map[string]string
+	// Bed is the printable area's outline, in millimetres, from bed_shape.
+	Bed [][2]float64
 }
 
 // ConfigKeys are the settings Config reads. Per-object settings are not in a
@@ -52,6 +54,9 @@ var configRes = func() map[string]*regexp.Regexp {
 type Object struct {
 	ID   int    `json:"id"`
 	Name string `json:"name"`
+	// Polygon is the object's outline on the bed, in millimetres, as the
+	// slicer's objects_info gives it. Empty when the file has none.
+	Polygon [][2]float64 `json:"polygon,omitempty"`
 }
 
 const window = 2 << 20
@@ -62,6 +67,7 @@ var (
 	modelRe  = regexp.MustCompile(`(?m)^;? ?printer_model ?= ?([A-Za-z0-9_.+-]+)`)
 	m486Re   = regexp.MustCompile(`M486 S(\d+) A"?([^"\r\n]+)"?`)
 	infoRe   = regexp.MustCompile(`(?m)^;? ?objects_info ?= ?(\{.*\})\s*$`)
+	bedRe    = regexp.MustCompile(`(?m)^;? ?bed_shape ?= ?([0-9.,x -]+?)\s*$`)
 	objectRe = regexp.MustCompile(`(?m)^; printing object ([^\r\n]+)`)
 	unitRe   = regexp.MustCompile(`(\d+)([dhms])`)
 	copyRe   = regexp.MustCompile(` id:\d+ copy \d+$`)
@@ -132,13 +138,19 @@ func parse(text string) Info {
 		}
 	}
 
+	if match := bedRe.FindStringSubmatch(text); match != nil {
+		info.Bed = bedShape(match[1])
+	}
+
 	seen := map[string]bool{}
 	ids := map[int]string{}
+	shapes := map[int][][2]float64{}
 
 	if match := infoRe.FindStringSubmatch(text); match != nil {
 		var doc struct {
 			Objects []struct {
-				Name string `json:"name"`
+				Name    string       `json:"name"`
+				Polygon [][2]float64 `json:"polygon"`
 			} `json:"objects"`
 		}
 
@@ -146,6 +158,10 @@ func parse(text string) Info {
 			for i, object := range doc.Objects {
 				seen[clean(object.Name)] = true
 				ids[i] = clean(object.Name)
+
+				if len(object.Polygon) >= 3 {
+					shapes[i] = object.Polygon
+				}
 			}
 		}
 	}
@@ -176,7 +192,7 @@ func parse(text string) Info {
 
 	for id, name := range ids {
 		if name != "" {
-			info.Objects = append(info.Objects, Object{ID: id, Name: name})
+			info.Objects = append(info.Objects, Object{ID: id, Name: name, Polygon: shapes[id]})
 		}
 	}
 
@@ -258,4 +274,32 @@ func norm(name string) string {
 	}
 
 	return b.String()
+}
+
+// bedShape reads a bed_shape such as "0x0,250x0,250x210,0x210". A shape that
+// does not read as at least three points answers nil.
+func bedShape(text string) [][2]float64 {
+	var out [][2]float64
+
+	for _, point := range strings.Split(text, ",") {
+		x, y, ok := strings.Cut(strings.TrimSpace(point), "x")
+		if !ok {
+			return nil
+		}
+
+		fx, errX := strconv.ParseFloat(x, 64)
+		fy, errY := strconv.ParseFloat(y, 64)
+
+		if errX != nil || errY != nil {
+			return nil
+		}
+
+		out = append(out, [2]float64{fx, fy})
+	}
+
+	if len(out) < 3 {
+		return nil
+	}
+
+	return out
 }

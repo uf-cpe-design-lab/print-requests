@@ -79,14 +79,14 @@ func TestReadBgcode(t *testing.T) {
 		t.Fatalf("config %v", info.Config)
 	}
 
-	if len(info.Objects) != 2 || info.Objects[0] != (Object{0, "#0002 camera_carriage"}) || info.Objects[1] != (Object{1, "#0002 camera_rail"}) {
+	if len(info.Objects) != 2 || (info.Objects[0].ID != 0 || info.Objects[0].Name != "#0002 camera_carriage") || (info.Objects[1].ID != 1 || info.Objects[1].Name != "#0002 camera_rail") {
 		t.Fatalf("objects %+v", info.Objects)
 	}
 }
 
 func TestObjectIDsFromM486(t *testing.T) {
 	info := parse("M486 S3 A\"#0001 lid\"\nM486 S0 A\"#0001 base id:0 copy 0\"\nM486 S3\n")
-	if len(info.Objects) != 2 || info.Objects[0] != (Object{0, "#0001 base"}) || info.Objects[1] != (Object{3, "#0001 lid"}) {
+	if len(info.Objects) != 2 || (info.Objects[0].ID != 0 || info.Objects[0].Name != "#0001 base") || (info.Objects[1].ID != 3 || info.Objects[1].Name != "#0001 lid") {
 		t.Fatalf("objects %+v", info.Objects)
 	}
 }
