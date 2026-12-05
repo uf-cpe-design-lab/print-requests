@@ -1,17 +1,23 @@
-# Builds the release folder for every platform when a version tag is pushed,
-# and attaches the archive and its checksums to a GitHub release.
+# Runs when a GitHub release is published, such as with
+#   gh release create v0.1.0 --title "0.1.0" --notes "What changed"
+#
+# attach: builds the release folder and attaches it to the GitHub release,
+#   for installing by hand with `prusa-connect module add ... -from`.
+# marketplace: Prusa's builder builds the extension from this commit, signs it
+#   and sends it to the Prusa Plugin Marketplace for review. Until the repository
+#   variable MARKETPLACE_PUBLISH is "true" it only builds and checks, with a
+#   throwaway key, and uploads nothing. See RELEASING.md.
 name: Release
 
 on:
-  push:
-    tags: ['v*']
-
-permissions:
-  contents: write
+  release:
+    types: [published]
 
 jobs:
-  release:
+  attach:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -26,12 +32,26 @@ jobs:
           version=$(sed -n 's/^version:[ ]*//p' module.yaml)
           test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, module.yaml $version"; exit 1; }
       - name: Build, test and package
-        run: PLATFORMS="linux/arm64 linux/amd64 darwin/arm64" scripts/build.sh
-      - name: Publish the release
+        run: PLATFORMS="linux/arm64 linux/amd64 darwin/arm64 darwin/amd64" scripts/build.sh
+      - name: Attach the release folder
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^version:[ ]*//p' module.yaml)
           cp release/print-requests/checksums.txt release/checksums.txt
-          gh release create "$GITHUB_REF_NAME" --title "Print requests $version" --generate-notes \
-            "release/print-requests-$version.tar.gz" release/checksums.txt
+          gh release upload "$GITHUB_REF_NAME" "release/print-requests-$version.tar.gz" release/checksums.txt --clobber
+
+  marketplace:
+    uses: prusa3d/prusa-connect-marketplace-publish/.github/workflows/publish.yml@v1
+    with:
+      path: .
+      bundle-command: bash scripts/build-ui.sh
+      bundle-output: ui/dist
+      core-ref: v0.1.0-beta.3
+      dry-run: ${{ vars.MARKETPLACE_PUBLISH != 'true' }}
+    secrets:
+      PRUSA_CONNECT_EXTENSION_SIGNING_KEY: ${{ secrets.PRUSA_CONNECT_EXTENSION_SIGNING_KEY }}
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write

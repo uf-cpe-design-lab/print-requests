@@ -7,8 +7,6 @@ forks/
 /portal-preview
 release/
 ui/dist/
-internal/portal/static/*
-!internal/portal/static/.gitkeep
 node_modules/
 
 # Local demo state
