@@ -42,8 +42,8 @@ type Service struct {
 	drafts    drafts
 	estimates formEstimates
 
-	// PortalBase answers the portal's address when portal_url is empty and
-	// no request is open, such as for a mail sent after a print ended.
+	// PortalBase answers the local portal's address for the links staff open
+	// themselves when portal_url is empty. No e-mailed link uses it.
 	PortalBase func() string
 }
 
@@ -75,14 +75,16 @@ func Message(err error) string {
 
 func (s *Service) now() time.Time { return s.Store.Now() }
 
-// base answers the portal address for links, preferring the operator's.
-func (s *Service) base(fromRequest string) string {
-	if url := s.Settings().PortalURL; url != "" {
-		return url
-	}
+// base answers the portal address for links that leave the server, which is
+// the operator's portal_url and nothing else. A request's Host header is
+// whatever the sender wrote, so no link is built from it.
+func (s *Service) base() string { return s.Settings().PortalURL }
 
-	if fromRequest != "" {
-		return fromRequest
+// staffBase answers the portal address for links a signed-in staff member
+// opens at once, such as a download: portal_url, else the local portal.
+func (s *Service) staffBase() string {
+	if url := s.base(); url != "" {
+		return url
 	}
 
 	if s.PortalBase != nil {
@@ -122,12 +124,11 @@ func StatusLabel(status string) string {
 
 // notifyRequester mails the requester about a change, with the tracking link
 // when the caller still holds its secret, and a sign-in hint otherwise.
-func (s *Service) notifyRequester(request *store.Request, base, subject, body string) {
+func (s *Service) notifyRequester(request *store.Request, subject, body string) {
 	values := s.Settings()
-	link := s.base(base)
 
 	var footer string
-	if link != "" {
+	if link := s.base(); values.LinkMail() {
 		footer = fmt.Sprintf("\n\nSee your requests: %s/my\n(Sign in with this e-mail address. You get a link, no password.)", link)
 	}
 

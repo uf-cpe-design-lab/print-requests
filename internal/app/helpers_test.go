@@ -262,3 +262,23 @@ func bgcode(metadata ...string) []byte {
 
 	return buf.Bytes()
 }
+
+// signIn asks for a sign-in link and answers its secret, read from the mail
+// the fake server got, since the link goes nowhere else.
+func signIn(t *testing.T, h *harness, server *fakesmtp.Server, email string) string {
+	t.Helper()
+
+	if mailed, err := h.svc.StartSignIn(email); err != nil || !mailed {
+		t.Fatalf("StartSignIn answered mailed %v, %v", mailed, err)
+	}
+
+	for range 5 {
+		if match := signinLink.FindStringSubmatch(server.Next(t, mailWait).Body()); match != nil {
+			return match[1]
+		}
+	}
+
+	t.Fatal("no sign-in mail arrived")
+
+	return ""
+}

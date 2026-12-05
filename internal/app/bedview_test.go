@@ -19,7 +19,7 @@ func TestABedSaysWhatToSlice(t *testing.T) {
 	upload.Own = map[string]any{"description": "Flat side down", "colour_note": "match the box", "material": []any{"Prusament PLA Galaxy Black", "*"}}
 
 	done := must(h.svc.Submit(app.Submission{
-		Name: "A", Email: "a@example.edu", Accepted: true, Base: "http://portal.test", Files: []app.Upload{upload},
+		Name: "A", Email: "a@example.edu", Accepted: true, Files: []app.Upload{upload},
 	}))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 

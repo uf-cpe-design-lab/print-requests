@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"github.com/uf-cpe-design-lab/print-requests/internal/fakematerials"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -16,6 +15,7 @@ import (
 	"time"
 
 	"github.com/uf-cpe-design-lab/print-requests/internal/app"
+	"github.com/uf-cpe-design-lab/print-requests/internal/fakesmtp"
 	"github.com/uf-cpe-design-lab/print-requests/internal/mail"
 	"github.com/uf-cpe-design-lab/print-requests/internal/portal"
 	"github.com/uf-cpe-design-lab/print-requests/internal/settings"
@@ -223,53 +223,87 @@ func TestATooLargeUploadIsRefused(t *testing.T) {
 }
 
 func TestSignInWithACookie(t *testing.T) {
-	server, _ := start(t)
-	jar, _ := cookiejar.New(nil)
-	client := &http.Client{Jar: jar}
+	e := newEnv(t)
+	client := e.client()
 
-	response, answer := post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@gmail.com"}`), true)
-	if response.StatusCode != http.StatusBadRequest {
-		t.Fatalf("a gmail address answered %d", response.StatusCode)
+	e.mailOn()
+
+	if status, _ := e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": "bob@gmail.com"}); status != http.StatusBadRequest {
+		t.Fatalf("a gmail address answered %d", status)
 	}
 
-	_, answer = post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@example.edu"}`), true)
-
-	link, _ := answer["link"].(string)
-	if link == "" {
-		t.Fatalf("no link without mail: %v", answer)
+	response, _ := e.do(client, http.MethodGet, e.signInPath(client, "bob@example.edu"), nil, nil)
+	if response.StatusCode != http.StatusSeeOther {
+		t.Fatalf("the sign-in link answered %d", response.StatusCode)
 	}
 
-	path := link[strings.Index(link, "/signin/"):]
-
-	signedIn, err := client.Get(server.URL + path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	signedIn.Body.Close()
-
-	mine, _ := client.Get(server.URL + "/api/my")
-	var body map[string]any
-	_ = json.NewDecoder(mine.Body).Decode(&body)
-	mine.Body.Close()
-
-	if body["email"] != "bob@example.edu" {
+	if _, body := e.call(client, http.MethodGet, "/api/my", nil); body["email"] != "bob@example.edu" {
 		t.Fatalf("not signed in after the link: %v", body)
 	}
 
 	// A signed-in submission takes the session's address, whatever the form says.
-	_, id := draft(t, client, server.URL, "a.stl", "x")
+	id := e.draft(client, "a.stl", "x")
 
-	_, answer = post(t, client, server.URL+"/api/requests", "application/json", submission(t, "someone.else@example.edu", id), true)
-	if answer["label"] == nil {
+	if _, answer := e.call(client, http.MethodPost, "/api/requests", form_("someone.else@example.edu", id)); answer["label"] == nil {
 		t.Fatalf("got %v", answer)
 	}
 
-	mine, _ = client.Get(server.URL + "/api/my")
-	_ = json.NewDecoder(mine.Body).Decode(&body)
-	mine.Body.Close()
-
-	if rows, _ := body["requests"].([]any); len(rows) != 1 {
+	if _, body := e.call(client, http.MethodGet, "/api/my", nil); len(body["requests"].([]any)) != 1 {
 		t.Fatalf("the signed-in submission is not bob's: %v", body)
+	}
+}
+
+// Without a mail server nobody can sign in by asking: the link would go to
+// the asker, whoever they claim to be.
+func TestNoSignInWithoutMail(t *testing.T) {
+	e := newEnv(t, func(sent *settings.Sent, _ *app.Service) { sent.PortalURL = "http://portal.test" })
+
+	status, answer := e.call(e.client(), http.MethodPost, "/api/signin", map[string]string{"email": "alice@example.edu"})
+	if status != http.StatusBadRequest || answer["link"] != nil {
+		t.Fatalf("sign-in without mail answered %d %v", status, answer)
+	}
+
+	if _, config := e.call(e.client(), http.MethodGet, "/api/config", nil); config["mail"] != false {
+		t.Errorf("the portal offers mail sign-in: %v", config["mail"])
+	}
+}
+
+// Mail without a portal_url has no address to put in a link, and the Host
+// header is not one: it is whatever the sender wrote.
+func TestNoMailedLinkWithoutAPortalURL(t *testing.T) {
+	smtp := fakesmtp.Start(t)
+	e := newEnv(t, withMail(smtp), func(sent *settings.Sent, _ *app.Service) { sent.PortalURL = "" })
+
+	client := e.client()
+	if status, _ := e.call(client, http.MethodPost, "/api/signin", map[string]string{"email": "alice@example.edu"}); status != http.StatusBadRequest {
+		t.Errorf("sign-in without portal_url answered %d", status)
+	}
+
+	id := e.draft(client, "a.stl", "x")
+	if _, answer := e.call(client, http.MethodPost, "/api/requests", form_("alice@example.edu", id)); answer["mailed"] == true || answer["confirming"] == true {
+		t.Errorf("mail went out without a portal_url: %v", answer)
+	}
+}
+
+// A forged Host header changes no mailed link.
+func TestTheHostHeaderMakesNoLink(t *testing.T) {
+	smtp := fakesmtp.Start(t)
+	e := newEnv(t, withMail(smtp))
+
+	request, _ := http.NewRequest(http.MethodPost, e.server.URL+"/api/signin", strings.NewReader(`{"email":"alice@example.edu"}`))
+	request.Host = "evil.example.com"
+	request.Header.Set("X-Portal", "1")
+	request.Header.Set("Content-Type", "application/json")
+
+	response, err := http.DefaultClient.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	response.Body.Close()
+
+	body := smtp.Next(t, 10*time.Second).Body()
+	if strings.Contains(body, "evil.example.com") || !strings.Contains(body, "http://portal.test/signin/") {
+		t.Fatalf("the sign-in mail is built from the Host header:\n%s", body)
 	}
 }
 

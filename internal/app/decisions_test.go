@@ -393,18 +393,18 @@ func TestEstimatesAssigneesCommentsAndDownloads(t *testing.T) {
 }
 
 func TestATrackingLinkCanBeReplacedByItsOwner(t *testing.T) {
-	h := newHarness(t, nil)
+	h, server := mailHarness(t, nil)
 	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
-	if _, err := h.svc.NewTrackLink(done.Request.ID, "bob@example.edu", ""); !errors.Is(err, app.ErrNotFound) {
+	if _, err := h.svc.NewTrackLink(done.Request.ID, "bob@example.edu"); !errors.Is(err, app.ErrNotFound) {
 		t.Fatalf("a stranger made a link: %v", err)
 	}
 
-	if _, err := h.svc.NewTrackLink("nope", "alice@example.edu", ""); !errors.Is(err, app.ErrNotFound) {
+	if _, err := h.svc.NewTrackLink("nope", "alice@example.edu"); !errors.Is(err, app.ErrNotFound) {
 		t.Fatalf("a link to an unknown request answered %v", err)
 	}
 
-	link := must(h.svc.NewTrackLink(done.Request.ID, "ALICE@example.edu", "http://portal.test"))
+	link := must(h.svc.NewTrackLink(done.Request.ID, "ALICE@example.edu"))
 	if _, err := h.svc.Track(done.Track); !errors.Is(err, app.ErrNotFound) {
 		t.Fatal("the old link still works")
 	}
@@ -421,8 +421,7 @@ func TestATrackingLinkCanBeReplacedByItsOwner(t *testing.T) {
 		t.Fatal("an empty session is known")
 	}
 
-	link, _, _ = h.svc.StartSignIn("alice@example.edu", "")
-	session, _ := must2(h.svc.FinishSignIn(link[strings.LastIndex(link, "/")+1:]))
+	session, _ := must2(h.svc.FinishSignIn(signIn(t, h, server, "alice@example.edu")))
 	h.svc.EndSession(session)
 
 	if _, ok := h.svc.Session(session); ok {

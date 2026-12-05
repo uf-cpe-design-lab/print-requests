@@ -38,7 +38,7 @@ import (
 
 const (
 	name    = "print-requests"
-	release = extension.Version("0.1.0")
+	release = extension.Version("0.1.2")
 )
 
 //go:embed openapi.json

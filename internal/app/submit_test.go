@@ -41,7 +41,7 @@ func TestASubmissionKeepsEachFilesOwnSettings(t *testing.T) {
 	knob := h.upload("knob.stl", "solid knob")
 
 	done := must(h.svc.Submit(app.Submission{
-		Name: "  Alice Example  ", Email: "Alice@Example.EDU", Accepted: true, Base: "http://portal.test",
+		Name: "  Alice Example  ", Email: "Alice@Example.EDU", Accepted: true,
 		Answers: map[string]any{"group": "Team 7", "department": "mech", "title": "Camera mount", "needed_by": "2026-12-20"},
 		All:     map[string]any{"material": []any{"Prusament PLA Jet Black"}, "infill": "40", "copies": "2", "finish": "matte"},
 		Files:   []app.Upload{bracket, knob},

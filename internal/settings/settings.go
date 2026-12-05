@@ -92,9 +92,14 @@ func Read(sent Sent) (Values, error) {
 // MailEnabled is whether the module sends e-mail.
 func (v Values) MailEnabled() bool { return v.SMTPHost != "" }
 
+// LinkMail is whether the module may e-mail links: it has a mail server and
+// the portal address to put in them. Without both there is no e-mail sign-in
+// and no mailed tracking link; the requester keeps the link shown on the page.
+func (v Values) LinkMail() bool { return v.MailEnabled() && v.PortalURL != "" }
+
 // Confirming is whether a new request waits for its requester to open the
 // e-mailed link before staff see it.
-func (v Values) Confirming() bool { return v.RequireConfirmation && v.MailEnabled() }
+func (v Values) Confirming() bool { return v.RequireConfirmation && v.LinkMail() }
 
 // CamerasEnabled is whether the portal shows camera snapshots.
 func (v Values) CamerasEnabled() bool { return v.CameraToken != "" }

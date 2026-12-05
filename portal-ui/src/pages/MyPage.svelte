@@ -39,7 +39,7 @@
   // svelte-ignore state_referenced_locally
   let email = $state(config.email);
   let asking = $state(false);
-  let sent = $state<{ mailed: boolean; link?: string } | undefined>();
+  let sent = $state<{ mailed: boolean } | undefined>();
   let askError = $state('');
 
   const expired = new URLSearchParams(window.location.search).get('signin') === 'expired';
@@ -66,7 +66,7 @@
     }
     asking = true;
     try {
-      sent = await send<{ mailed: boolean; link?: string }>('POST', '/api/signin', { email: email.trim() });
+      sent = await send<{ mailed: boolean }>('POST', '/api/signin', { email: email.trim() });
     } catch (err) {
       askError = (err as Error).message;
     } finally {
@@ -108,20 +108,17 @@
         {#if expired}
           <Alert variant="warning"><AlertDescription>That sign-in link no longer works. Ask for a new one.</AlertDescription></Alert>
         {/if}
-        {#if sent}
-          {#if sent.link}
-            <Alert variant="info">
-              <AlertTitle>No mail server is set up</AlertTitle>
-              <AlertDescription>No e-mail is sent yet, so here is your link.</AlertDescription>
-            </Alert>
-            <LinkButton href={sent.link}>Sign in</LinkButton>
-          {:else}
-            <Alert variant="success">
-              <MailIcon />
-              <AlertTitle>Check your e-mail</AlertTitle>
-              <AlertDescription>If {email} may use the portal, a sign-in link is on its way.</AlertDescription>
-            </Alert>
-          {/if}
+        {#if !config.mail}
+          <Alert variant="info">
+            <AlertTitle>Signing in by e-mail is off</AlertTitle>
+            <AlertDescription>Open the tracking link you were given when you sent a request to see it.</AlertDescription>
+          </Alert>
+        {:else if sent}
+          <Alert variant="success">
+            <MailIcon />
+            <AlertTitle>Check your e-mail</AlertTitle>
+            <AlertDescription>If {email} may use the portal, a sign-in link is on its way.</AlertDescription>
+          </Alert>
         {:else}
           <form class="flex flex-col gap-3" novalidate onsubmit={ask}>
             <Field

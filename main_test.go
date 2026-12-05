@@ -288,6 +288,7 @@ func TestStatusTellsHowTheModuleIsSetUp(t *testing.T) {
 	values := sent()
 	values.EstimateStorage = "scratch"
 	values.SMTPHost, values.SMTPFrom, values.CameraToken = "127.0.0.1", "Print service <prints@example.com>", "camera-secret"
+	values.PortalURL = "https://print.example.edu"
 
 	// The mail check runs in the background; its port refuses, so it only
 	// stores an error.

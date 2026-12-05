@@ -114,7 +114,8 @@ func TestSwitches(t *testing.T) {
 		{"nothing", Sent{}, false, false, false},
 		{"confirmation without mail", Sent{RequireConfirmation: true}, false, false, false},
 		{"mail without confirmation", Sent{SMTPHost: "mail.example.com"}, true, false, false},
-		{"mail and confirmation", Sent{SMTPHost: "mail.example.com", RequireConfirmation: true}, true, true, false},
+		{"mail and confirmation, no portal_url", Sent{SMTPHost: "mail.example.com", RequireConfirmation: true}, true, false, false},
+		{"mail, confirmation and portal_url", Sent{SMTPHost: "mail.example.com", RequireConfirmation: true, PortalURL: "https://print.example.edu"}, true, true, false},
 		{"a camera token", Sent{CameraToken: "token"}, false, false, true},
 	}
 

@@ -56,7 +56,7 @@ func TestABedProjectRoundTrips(t *testing.T) {
 	h.svc.WriteProject = writeProject
 
 	done := must(h.svc.Submit(app.Submission{
-		Name: "Alice Example", Email: "alice@example.edu", Accepted: true, Base: "http://portal.test",
+		Name: "Alice Example", Email: "alice@example.edu", Accepted: true,
 		All:   map[string]any{"copies": "2", "infill": "40"},
 		Files: []app.Upload{h.upload("cube.stl", cubeSTL), h.upload("part.step", "ISO-10303-21;")},
 	}))

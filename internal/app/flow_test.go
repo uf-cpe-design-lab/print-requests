@@ -79,7 +79,7 @@ func newHarness(t *testing.T, mutate func(*settings.Sent)) *harness {
 	sent := settings.Sent{
 		ServiceName: "Test service", AllowedDomains: []string{"example.edu"}, RequireConfirmation: true, PickupStep: true,
 		MaxUploadMiB: 10, MaxFiles: 5,
-		SMTPPort: 587,
+		SMTPPort: 587, PortalURL: "http://portal.test",
 	}
 	if mutate != nil {
 		mutate(&sent)
@@ -98,7 +98,7 @@ func newHarness(t *testing.T, mutate func(*settings.Sent)) *harness {
 
 	h.svc = &app.Service{
 		Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Fleet: h.fleet, Calls: fakematerials.Stock(),
-		Log: t.Logf, PortalBase: func() string { return "http://portal.test" },
+		Log: t.Logf,
 	}
 
 	return h
@@ -117,7 +117,7 @@ func (h *harness) upload(name, body string) app.Upload {
 
 func (h *harness) submit(email string, files ...app.Upload) (app.Submitted, error) {
 	return h.svc.Submit(app.Submission{
-		Name: "Alice Example", Email: email, Accepted: true, Files: files, Base: "http://portal.test",
+		Name: "Alice Example", Email: email, Accepted: true, Files: files,
 		Answers: map[string]any{"group": "EEL4924"},
 		All:     map[string]any{"material": []any{"Prusament PLA Jet Black", "Prusament PLA Pristine White"}},
 	})
@@ -186,35 +186,28 @@ func TestWithoutMailTheRequestGoesStraightToTheBoard(t *testing.T) {
 }
 
 func TestTheStateFileHoldsNoSecret(t *testing.T) {
-	h := newHarness(t, nil)
+	h, server := mailHarness(t, nil)
 	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
-	link, _, err := h.svc.StartSignIn("alice@example.edu", "http://portal.test")
-	if err != nil {
-		t.Fatal(err)
-	}
+	secret := signIn(t, h, server, "alice@example.edu")
 
 	raw, err := os.ReadFile(filepath.Join(h.dir, "print-requests.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	secret := link[strings.LastIndex(link, "/")+1:]
 	if strings.Contains(string(raw), done.Track) || strings.Contains(string(raw), secret) {
 		t.Fatal("the state file holds a usable secret")
 	}
 }
 
 func TestSignInConfirmsAndListsTheRequests(t *testing.T) {
-	h := newHarness(t, nil)
+	h, server := mailHarness(t, nil)
 	must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
-	link, mailed, err := h.svc.StartSignIn("Alice@Example.EDU", "http://portal.test")
-	if err != nil || mailed || link == "" {
-		t.Fatalf("got %q %v %v", link, mailed, err)
-	}
+	secret := signIn(t, h, server, "Alice@Example.EDU")
 
-	session, email, err := h.svc.FinishSignIn(link[strings.LastIndex(link, "/")+1:])
+	session, email, err := h.svc.FinishSignIn(secret)
 	if err != nil || email != "alice@example.edu" {
 		t.Fatalf("got %q %v", email, err)
 	}
@@ -227,7 +220,7 @@ func TestSignInConfirmsAndListsTheRequests(t *testing.T) {
 		t.Fatal("the request is not listed")
 	}
 
-	if _, _, err = h.svc.FinishSignIn(link[strings.LastIndex(link, "/")+1:]); err == nil {
+	if _, _, err = h.svc.FinishSignIn(secret); err == nil {
 		t.Fatal("a sign-in link worked twice")
 	}
 
