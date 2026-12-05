@@ -30,7 +30,7 @@ func start(t *testing.T) (*httptest.Server, *app.Service) {
 	}
 
 	values, err := settings.Read(settings.Sent{
-		LabName: "Test lab", AllowedDomains: []string{"ufl.edu"}, MaxUploadMiB: 1, MaxFiles: 3,
+		ServiceName: "Test service", AllowedDomains: []string{"example.edu"}, MaxUploadMiB: 1, MaxFiles: 3,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +140,7 @@ func TestAFormPostedFromElsewhereIsRefused(t *testing.T) {
 	server, _ := start(t)
 	_, id := draft(t, http.DefaultClient, server.URL, "a.stl", "solid a")
 
-	response, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", id), false)
+	response, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@example.edu", id), false)
 	if response.StatusCode != http.StatusForbidden {
 		t.Fatalf("a post with no X-Portal answered %d", response.StatusCode)
 	}
@@ -152,7 +152,7 @@ func TestSubmitTrackAndComment(t *testing.T) {
 	_, knob := draft(t, http.DefaultClient, server.URL, "knob.3mf", "PK")
 
 	response, answer := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json",
-		submission(t, "alice@ufl.edu", bracket, knob), true)
+		submission(t, "alice@example.edu", bracket, knob), true)
 	if response.StatusCode != http.StatusCreated {
 		t.Fatalf("submit answered %d: %v", response.StatusCode, answer)
 	}
@@ -182,7 +182,7 @@ func TestSubmitTrackAndComment(t *testing.T) {
 	}
 
 	// A draft is used once.
-	again, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", bracket), true)
+	again, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@example.edu", bracket), true)
 	if again.StatusCode != http.StatusBadRequest {
 		t.Fatalf("a used draft answered %d", again.StatusCode)
 	}
@@ -227,7 +227,7 @@ func TestSignInWithACookie(t *testing.T) {
 		t.Fatalf("a gmail address answered %d", response.StatusCode)
 	}
 
-	_, answer = post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@ufl.edu"}`), true)
+	_, answer = post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@example.edu"}`), true)
 
 	link, _ := answer["link"].(string)
 	if link == "" {
@@ -247,14 +247,14 @@ func TestSignInWithACookie(t *testing.T) {
 	_ = json.NewDecoder(mine.Body).Decode(&body)
 	mine.Body.Close()
 
-	if body["email"] != "bob@ufl.edu" {
+	if body["email"] != "bob@example.edu" {
 		t.Fatalf("not signed in after the link: %v", body)
 	}
 
 	// A signed-in submission takes the session's address, whatever the form says.
 	_, id := draft(t, client, server.URL, "a.stl", "x")
 
-	_, answer = post(t, client, server.URL+"/api/requests", "application/json", submission(t, "someone.else@ufl.edu", id), true)
+	_, answer = post(t, client, server.URL+"/api/requests", "application/json", submission(t, "someone.else@example.edu", id), true)
 	if answer["label"] == nil {
 		t.Fatalf("got %v", answer)
 	}
@@ -331,7 +331,7 @@ func TestModelsHaveA3DPreview(t *testing.T) {
 		t.Fatalf("an unknown draft answered %d", status)
 	}
 
-	response, answer := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", cube), true)
+	response, answer := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@example.edu", cube), true)
 	if response.StatusCode != http.StatusCreated {
 		t.Fatalf("submit answered %d: %v", response.StatusCode, answer)
 	}

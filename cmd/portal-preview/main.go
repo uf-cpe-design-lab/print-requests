@@ -1,4 +1,4 @@
-// Command portal-preview runs the student portal alone, with no Prusa Connect
+// Command portal-preview runs the public portal alone, with no Prusa Connect
 // server, so its pages can be tried and styled. It keeps its records in a
 // temporary folder and sends no mail: links show on the page.
 //
@@ -46,7 +46,7 @@ func main() {
 	}
 
 	values, _ := settings.Read(settings.Sent{
-		LabName: "CpE Design Lab", AllowedDomains: []string{"ufl.edu"}, RequireConfirmation: true,
+		ServiceName: "Example Makerspace", AllowedDomains: []string{"example.edu"}, RequireConfirmation: true,
 		MaxUploadMiB: 100, MaxFiles: 10,
 		Contact: "Questions: lab@example.edu",
 	})
@@ -86,7 +86,7 @@ func seedRequests(svc *app.Service, dir string) []string {
 	var links []string
 
 	first, err := svc.Submit(app.Submission{
-		Name: "Alice Gator", Email: "alice@ufl.edu", Accepted: true,
+		Name: "Alice Example", Email: "alice@example.edu", Accepted: true,
 		Answers: map[string]any{"title": "Robot arm brackets", "group": "EEL4924 Team 7", "notes": "The holes are press fits for M3 inserts."},
 		All:     map[string]any{"material": []any{"Prusament PLA Jet Black", "Prusament PLA Galaxy Black"}, "copies": "2"},
 		Files: []app.Upload{write("bracket.stl", "solid bracket"),
@@ -99,7 +99,7 @@ func seedRequests(svc *app.Service, dir string) []string {
 	}
 
 	second, err := svc.Submit(app.Submission{
-		Name: "Bob Bull", Email: "bob@ufl.edu", Accepted: true,
+		Name: "Bob Bull", Email: "bob@example.edu", Accepted: true,
 		Answers: map[string]any{"title": "Sensor housing"},
 		All:     map[string]any{"material": []any{"Prusament PETG Clear"}, "layer_height": "0.20", "infill": "20", "supports": "buildplate"},
 		Files:   []app.Upload{write("housing.3mf", "PK")},

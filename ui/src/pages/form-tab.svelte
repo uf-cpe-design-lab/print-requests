@@ -1,5 +1,5 @@
 <!--
-  The form students fill in on the portal, set up by staff: its title, intro
+  The form requesters fill in on the portal, set up by staff: its title, intro
   and terms, the questions asked once per request and the questions asked for
   every part. The print settings are built-in questions: they can be renamed,
   given other choices or left out, and the slicer reads their values.

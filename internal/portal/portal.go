@@ -1,4 +1,4 @@
-// Package portal is the public site students use: the request form, the
+// Package portal is the public site requesters use: the request form, the
 // tracking page behind a secret link, and e-mail sign-in. It listens on its
 // own port, which the operator approved at install, because the server's own
 // mount takes no anonymous upload larger than 1 MiB and sets no cookie.
@@ -261,7 +261,7 @@ func (p *Server) config(w http.ResponseWriter, r *http.Request) {
 	estimates, why := p.svc.EstimatesReady(r.Context())
 
 	write(w, http.StatusOK, map[string]any{
-		"lab_name":        values.LabName,
+		"service_name":        values.ServiceName,
 		"contact":         values.Contact,
 		"form":            p.svc.Form(),
 		"materials":       catalog.Choices,

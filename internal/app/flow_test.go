@@ -76,7 +76,7 @@ func newHarness(t *testing.T, mutate func(*settings.Sent)) *harness {
 	}
 
 	sent := settings.Sent{
-		LabName: "Test lab", AllowedDomains: []string{"ufl.edu"}, RequireConfirmation: true, PickupStep: true,
+		ServiceName: "Test service", AllowedDomains: []string{"example.edu"}, RequireConfirmation: true, PickupStep: true,
 		MaxUploadMiB: 10, MaxFiles: 5,
 		SMTPPort: 587,
 	}
@@ -116,7 +116,7 @@ func (h *harness) upload(name, body string) app.Upload {
 
 func (h *harness) submit(email string, files ...app.Upload) (app.Submitted, error) {
 	return h.svc.Submit(app.Submission{
-		Name: "Alice Gator", Email: email, Accepted: true, Files: files, Base: "http://portal.test",
+		Name: "Alice Example", Email: email, Accepted: true, Files: files, Base: "http://portal.test",
 		Answers: map[string]any{"group": "EEL4924"},
 		All:     map[string]any{"material": []any{"Prusament PLA Jet Black", "Prusament PLA Pristine White"}},
 	})
@@ -135,11 +135,11 @@ func TestADomainOutsideTheListIsRefused(t *testing.T) {
 	h := newHarness(t, nil)
 
 	_, err := h.submit("mallory@gmail.com", h.upload("a.stl", "solid a"))
-	if err == nil || !strings.Contains(err.Error(), "ufl.edu") {
-		t.Fatalf("got %v, want a refusal naming ufl.edu", err)
+	if err == nil || !strings.Contains(err.Error(), "example.edu") {
+		t.Fatalf("got %v, want a refusal naming example.edu", err)
 	}
 
-	if _, err = h.submit("bob@cise.ufl.edu", h.upload("b.stl", "solid b")); err != nil {
+	if _, err = h.submit("bob@cise.example.edu", h.upload("b.stl", "solid b")); err != nil {
 		t.Fatalf("a subdomain is refused: %v", err)
 	}
 }
@@ -147,7 +147,7 @@ func TestADomainOutsideTheListIsRefused(t *testing.T) {
 func TestANonModelFileIsRefused(t *testing.T) {
 	h := newHarness(t, nil)
 
-	if _, err := h.submit("alice@ufl.edu", h.upload("virus.exe", "MZ")); err == nil {
+	if _, err := h.submit("alice@example.edu", h.upload("virus.exe", "MZ")); err == nil {
 		t.Fatal("an .exe was taken")
 	}
 }
@@ -156,7 +156,7 @@ func TestAMaterialTheLabDoesNotOfferIsRefused(t *testing.T) {
 	h := newHarness(t, nil)
 
 	_, err := h.svc.Submit(app.Submission{
-		Name: "A", Email: "a@ufl.edu", Accepted: true, Files: []app.Upload{h.upload("a.stl", "x")},
+		Name: "A", Email: "a@example.edu", Accepted: true, Files: []app.Upload{h.upload("a.stl", "x")},
 		All: map[string]any{"material": []any{"Unobtainium"}},
 	})
 	if err == nil {
@@ -169,7 +169,7 @@ func TestAMaterialTheLabDoesNotOfferIsRefused(t *testing.T) {
 func TestWithoutMailTheRequestGoesStraightToTheBoard(t *testing.T) {
 	h := newHarness(t, nil)
 
-	done := must(h.submit("alice@ufl.edu", h.upload("bracket.stl", "solid bracket")))
+	done := must(h.submit("alice@example.edu", h.upload("bracket.stl", "solid bracket")))
 	if done.Request.Status != store.StatusSubmitted || done.Mailed || !strings.HasPrefix(done.Link, "http://portal.test/r/") {
 		t.Fatalf("got status %s mailed %v link %q", done.Request.Status, done.Mailed, done.Link)
 	}
@@ -186,9 +186,9 @@ func TestWithoutMailTheRequestGoesStraightToTheBoard(t *testing.T) {
 
 func TestTheStateFileHoldsNoSecret(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
-	link, _, err := h.svc.StartSignIn("alice@ufl.edu", "http://portal.test")
+	link, _, err := h.svc.StartSignIn("alice@example.edu", "http://portal.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,23 +206,23 @@ func TestTheStateFileHoldsNoSecret(t *testing.T) {
 
 func TestSignInConfirmsAndListsTheRequests(t *testing.T) {
 	h := newHarness(t, nil)
-	must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
-	link, mailed, err := h.svc.StartSignIn("Alice@UFL.edu", "http://portal.test")
+	link, mailed, err := h.svc.StartSignIn("Alice@Example.EDU", "http://portal.test")
 	if err != nil || mailed || link == "" {
 		t.Fatalf("got %q %v %v", link, mailed, err)
 	}
 
 	session, email, err := h.svc.FinishSignIn(link[strings.LastIndex(link, "/")+1:])
-	if err != nil || email != "alice@ufl.edu" {
+	if err != nil || email != "alice@example.edu" {
 		t.Fatalf("got %q %v", email, err)
 	}
 
-	if got, ok := h.svc.Session(session); !ok || got != "alice@ufl.edu" {
+	if got, ok := h.svc.Session(session); !ok || got != "alice@example.edu" {
 		t.Fatal("the session is not known")
 	}
 
-	if len(h.svc.Mine("alice@ufl.edu")) != 1 {
+	if len(h.svc.Mine("alice@example.edu")) != 1 {
 		t.Fatal("the request is not listed")
 	}
 
@@ -241,8 +241,8 @@ func TestSignInConfirmsAndListsTheRequests(t *testing.T) {
 func TestTwoRequestsShareABedAndACancelledObjectIsReprinted(t *testing.T) {
 	h := newHarness(t, nil)
 
-	alice := must(h.submit("alice@ufl.edu", h.upload("bracket.stl", "solid bracket"), h.upload("knob.stl", "solid knob")))
-	bob := must(h.submit("bob@ufl.edu", h.upload("gear.stl", "solid gear")))
+	alice := must(h.submit("alice@example.edu", h.upload("bracket.stl", "solid bracket"), h.upload("knob.stl", "solid knob")))
+	bob := must(h.submit("bob@example.edu", h.upload("gear.stl", "solid gear")))
 
 	for _, id := range []string{alice.Request.ID, bob.Request.ID} {
 		must(h.svc.Decide(id, store.StatusApproved, "", "user:staff"))
@@ -386,7 +386,7 @@ func TestTwoRequestsShareABedAndACancelledObjectIsReprinted(t *testing.T) {
 
 func TestAFailedPrintSuggestsEveryPartForReprint(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 
 	c := h.svc.Candidates("")
@@ -405,7 +405,7 @@ func TestAFailedPrintSuggestsEveryPartForReprint(t *testing.T) {
 
 func TestStaffDecisionsFollowTheRules(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
 	if _, err := h.svc.Decide(done.Request.ID, store.StatusRejected, "", "user:staff"); err == nil {
 		t.Fatal("a rejection without a reason was taken")
@@ -431,7 +431,7 @@ func TestStaffDecisionsFollowTheRules(t *testing.T) {
 
 func TestPartsCanBeAddedDroppedAndGivenTheirOwnMaterial(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 
 	tpu := []string{"Prusament TPU 95A Jet Black"}
@@ -452,7 +452,7 @@ func TestPartsCanBeAddedDroppedAndGivenTheirOwnMaterial(t *testing.T) {
 
 func TestADownloadLinkExpires(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x"), h.upload("b.stl", "y")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x"), h.upload("b.stl", "y")))
 
 	link := must(h.svc.DownloadLink(done.Request.ID, ""))
 	secret := link[strings.LastIndex(link, "/")+1:]
@@ -470,7 +470,7 @@ func TestADownloadLinkExpires(t *testing.T) {
 
 func TestTheStoreSurvivesARestart(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 
 	again, err := store.Open(h.dir, time.Now)
 	if err != nil {
@@ -491,7 +491,7 @@ func TestTheStoreSurvivesARestart(t *testing.T) {
 
 func TestStaffMarkAPrintingBedDone(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "x")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 
 	c := h.svc.Candidates("")
@@ -533,7 +533,7 @@ func TestStaffMarkAPrintingBedDone(t *testing.T) {
 func TestWithoutAPickupStepAPrintedRequestIsCompleted(t *testing.T) {
 	h := newHarness(t, func(s *settings.Sent) { s.PickupStep = false })
 
-	done := must(h.submit("alice@ufl.edu", h.upload("gear.stl", "solid gear")))
+	done := must(h.submit("alice@example.edu", h.upload("gear.stl", "solid gear")))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 
 	var refs []app.PartRef

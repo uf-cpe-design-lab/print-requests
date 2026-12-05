@@ -5,7 +5,7 @@
 #   docker compose up -d
 #
 # Port 8080 is Connect: the web app, the API and the printers.
-# Port 8090 is the student portal, once you approve the extension's port.
+# Port 8090 is the public request portal, once you approve the extension's port.
 services:
   prusa-connect:
     image: ghcr.io/prusa3d/prusa-connect:0.1.0-beta.3

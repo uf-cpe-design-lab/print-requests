@@ -1,4 +1,4 @@
-# Print requests: students ask for prints on a public portal, staff review
+# Print requests: people ask for prints on a public portal, staff review
 # them, lay parts out on beds and start each bed by hand from the Beds tab.
 #
 # Built on Prusa Connect by Prusa Research.
@@ -37,7 +37,7 @@ needs:
   listen:
     - name: portal
       tcp: 8090
-      why: the public request portal students open, with its own uploads and e-mail sign-in
+      why: the public request portal requesters open, with its own uploads and e-mail sign-in
 
 routes:
   staged:
@@ -86,14 +86,14 @@ egress:
     sends: The camera token and the camera's name.
 
 options:
-  - key: lab_name
+  - key: service_name
     type: string
     default: "Print service"
     summary: The name the portal and the e-mails show.
   - key: portal_url
     type: string
     default: ""
-    summary: The address students open, such as https://print.example.edu. Links in e-mails use it. Empty uses the address of each request.
+    summary: The public address of the portal, such as https://print.example.edu. Links in e-mails use it. Empty uses the address of each request.
   - key: allowed_domains
     type: list
     default: '[]'

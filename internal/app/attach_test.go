@@ -12,7 +12,7 @@ import (
 
 func TestStaffAttachAFileToARequest(t *testing.T) {
 	h := newHarness(t, nil)
-	done := must(h.submit("alice@ufl.edu", h.upload("bracket.stl", "solid bracket")))
+	done := must(h.submit("alice@example.edu", h.upload("bracket.stl", "solid bracket")))
 
 	staged := filepath.Join(h.dir, "tmp", "staged-lid")
 	if err := os.WriteFile(staged, []byte("solid lid"), 0o600); err != nil {

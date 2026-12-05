@@ -216,7 +216,7 @@ func (s *Service) Submit(sub Submission) (Submitted, error) {
 			action = "Open this link to confirm your e-mail address and send the request. It is also your tracking link"
 		}
 
-		subject := fmt.Sprintf("[%s] %s %s", values.LabName, request.Label(), request.Title)
+		subject := fmt.Sprintf("[%s] %s %s", values.ServiceName, request.Label(), request.Title)
 		thread := mail.ThreadID(request.ID, values.SMTPFrom)
 
 		_ = s.Store.Update(func(st *store.State) error {
@@ -232,7 +232,7 @@ func (s *Service) Submit(sub Submission) (Submitted, error) {
 			ID:      thread,
 			Subject: subject,
 			Body: fmt.Sprintf("Hi %s,\n\nWe got your print request %s \"%s\" with %d file(s).\n\n%s%s:\n%s\n\nAnyone with this link can see the request, so keep it to yourself.\n\n%s",
-				firstName(request.Name), request.Label(), request.Title, len(request.Files), summaryText(request), action, link, values.LabName),
+				firstName(request.Name), request.Label(), request.Title, len(request.Files), summaryText(request), action, link, values.ServiceName),
 		})
 	}
 
@@ -464,8 +464,8 @@ func (s *Service) StartSignIn(email, base string) (link string, mailed bool, err
 	if values.MailEnabled() {
 		mailed = s.Mail.Send(mail.Message{
 			To:      []string{email},
-			Subject: fmt.Sprintf("[%s] Your sign-in link", values.LabName),
-			Body:    fmt.Sprintf("Open this link within 20 minutes to see your print requests:\n\n%s\n\nIf you did not ask for it, ignore this e-mail.\n\n%s", link, values.LabName),
+			Subject: fmt.Sprintf("[%s] Your sign-in link", values.ServiceName),
+			Body:    fmt.Sprintf("Open this link within 20 minutes to see your print requests:\n\n%s\n\nIf you did not ask for it, ignore this e-mail.\n\n%s", link, values.ServiceName),
 		})
 
 		return "", mailed, nil

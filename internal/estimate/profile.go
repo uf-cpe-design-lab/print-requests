@@ -14,7 +14,7 @@ import (
 
 // defaultProfile is an approximate Original Prusa MK4S, 0.4 mm nozzle, PLA
 // baseline. It is used while the lab has uploaded no profile of its own, so
-// estimates still come out, if less exactly than with the lab's printers.
+// estimates still come out, if less exactly than with your own printer profiles.
 //
 //go:embed default_profile.ini
 var defaultProfile []byte

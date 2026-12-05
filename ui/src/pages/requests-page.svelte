@@ -1,5 +1,5 @@
 <!--
-  Print requests: the board of requests, the beds, the form students fill in
+  Print requests: the board of requests, the beds, the form requesters fill in
   and the setup, one tab each. The section is the container the children read
   their width from, so the board's list and detail stack on a narrow page.
 -->
@@ -153,7 +153,7 @@
               headingLevel="h2"
               icon={InboxIcon}
               heading="No requests yet"
-              description="Requests students send from the portal land here."
+              description="Requests people send from the portal land here."
             />
           {:else if shown.length === 0}
             <ListingNoMatch

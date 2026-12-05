@@ -64,7 +64,7 @@ export interface Material {
 }
 
 export interface Config {
-  lab_name: string;
+  service_name: string;
   contact: string;
   form: FormSpec;
   materials: Material[];

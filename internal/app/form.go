@@ -15,7 +15,7 @@ func (s *Service) Form() form.Spec {
 	s.Store.View(func(st *store.State) { spec = st.Form })
 
 	if spec == nil {
-		clean, _ := form.Clean(form.Default(s.Settings().LabName))
+		clean, _ := form.Clean(form.Default(s.Settings().ServiceName))
 
 		return clean
 	}
@@ -25,7 +25,7 @@ func (s *Service) Form() form.Spec {
 
 // DefaultForm answers the form a new install starts with.
 func (s *Service) DefaultForm() form.Spec {
-	clean, _ := form.Clean(form.Default(s.Settings().LabName))
+	clean, _ := form.Clean(form.Default(s.Settings().ServiceName))
 
 	return clean
 }
@@ -72,9 +72,9 @@ const ProfileFile = "profile.ini"
 // such as the printer and nozzle. main sets it to the estimate package's.
 var ProfileCheck = func(raw []byte) (string, error) { return "", nil }
 
-// LabProfile answers the bytes of the uploaded profile, or nil for the
+// SlicerProfile answers the bytes of the uploaded profile, or nil for the
 // slicer's built-in baseline.
-func (s *Service) LabProfile() []byte {
+func (s *Service) SlicerProfile() []byte {
 	raw, err := os.ReadFile(s.Store.Abs(ProfileFile))
 	if err != nil {
 		return nil

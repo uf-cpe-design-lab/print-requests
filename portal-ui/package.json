@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "The student portal of print-requests: the request form, tracking and e-mail sign-in, built from Prusa Connect's own components and served by the module on its own port.",
+  "description": "The public portal of print-requests: the request form, tracking and e-mail sign-in, built from Prusa Connect's own components and served by the module on its own port.",
   "type": "module",
   "scripts": {
     "build": "vite build",

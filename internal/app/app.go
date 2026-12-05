@@ -133,8 +133,8 @@ func (s *Service) notifyRequester(request *store.Request, base, subject, body st
 
 	msg := mail.Message{
 		To:      []string{request.Email},
-		Subject: fmt.Sprintf("[%s] %s %s", values.LabName, request.Label(), subject),
-		Body:    fmt.Sprintf("Hi %s,\n\n%s%s\n\n%s", firstName(request.Name), body, footer, values.LabName),
+		Subject: fmt.Sprintf("[%s] %s %s", values.ServiceName, request.Label(), subject),
+		Body:    fmt.Sprintf("Hi %s,\n\n%s%s\n\n%s", firstName(request.Name), body, footer, values.ServiceName),
 	}
 
 	if request.Thread != "" {
@@ -155,7 +155,7 @@ func (s *Service) notifyStaff(subject, body string) {
 
 	s.Mail.Send(mail.Message{
 		To:      values.StaffEmails,
-		Subject: fmt.Sprintf("[%s] %s", values.LabName, subject),
+		Subject: fmt.Sprintf("[%s] %s", values.ServiceName, subject),
 		Body:    body,
 	})
 }

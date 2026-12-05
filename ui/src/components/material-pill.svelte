@@ -4,7 +4,7 @@
   catalogue photo served by this module.
 -->
 <script lang="ts">
-  import { MaterialPill } from '@prusa/connect-ui/primitives';
+  import { MaterialPill } from '../vendor/connect-ui';
   import type { ClassValue } from 'svelte/elements';
 
   import { heldApi } from '../lib/host';

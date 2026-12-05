@@ -101,7 +101,7 @@ func TestFormChoices(t *testing.T) {
 		}
 	}
 
-	infills := map[string]float64{"15%": 15, "100%": 100, "Lab's choice": -1, "150%": -1}
+	infills := map[string]float64{"15%": 15, "100%": 100, "No preference": -1, "150%": -1}
 	for choice, want := range infills {
 		if got := ParseInfill(choice); got != want {
 			t.Fatalf("ParseInfill(%q) = %g, want %g", choice, got, want)

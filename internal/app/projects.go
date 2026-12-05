@@ -161,7 +161,7 @@ func (s *Service) WriteBedProject(bedID string, fresh bool, who string) (string,
 		return "", nil, invalid("bed %s has no part to put in a project", bed.Name)
 	}
 
-	result, err := s.WriteProject(objects, s.LabProfile())
+	result, err := s.WriteProject(objects, s.SlicerProfile())
 	if err != nil {
 		return "", nil, invalid("the project could not be written: %v", err)
 	}

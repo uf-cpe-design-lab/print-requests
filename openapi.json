@@ -3,7 +3,7 @@
   "info": {
     "title": "print-requests",
     "version": "0.1.0",
-    "description": "The staff routes of the print-requests module. Students use the portal on the module's own port instead."
+    "description": "The staff routes of the print-requests module. Requesters use the portal on the module's own port instead."
   },
   "paths": {
     "/status": {

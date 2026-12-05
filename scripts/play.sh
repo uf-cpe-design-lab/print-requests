@@ -6,7 +6,7 @@
 #   scripts/play.sh --fresh    # forget the previous play data first
 #
 # Connect:        http://localhost:18080  (the account and password print below)
-# Student portal: http://localhost:8090
+# Request portal: http://localhost:8090
 #
 # CONNECT_PORT and PORTAL_PORT change the ports, such as
 #   CONNECT_PORT=18081 scripts/play.sh
@@ -58,7 +58,7 @@ printf '\n\033[1m==> Starting Connect with three simulated printers\033[0m\n'
 echo "    The first start builds the web app, which takes a few minutes."
 echo
 echo "    Connect:         http://localhost:$CONNECT_PORT  sign in with the account printed below"
-echo "    Student portal:  http://localhost:$PORTAL_PORT   use any @ufl.edu address"
+echo "    Request portal:  http://localhost:$PORTAL_PORT   use any @example.edu address"
 echo "    No mail server is set, so the portal shows its links on the page."
 echo
 echo "    Try: submit a request on the portal, approve it under Print requests,"

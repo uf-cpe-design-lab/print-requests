@@ -22,7 +22,7 @@
   get<Config>('/api/config')
     .then((answer) => {
       config = answer;
-      document.title = answer.form?.title || `${answer.lab_name} print requests`;
+      document.title = answer.form?.title || `${answer.service_name} print requests`;
     })
     .catch((err: Error) => (failed = err.message));
 
@@ -31,7 +31,7 @@
 
 <Toaster position="top-center" />
 
-<Shell labName={config?.lab_name ?? ''} contact={config?.contact ?? ''} current={page}>
+<Shell serviceName={config?.service_name ?? ''} contact={config?.contact ?? ''} current={page}>
   {#if failed}
     <Alert variant="destructive">
       <AlertTitle>The portal could not load</AlertTitle>

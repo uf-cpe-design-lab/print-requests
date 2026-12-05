@@ -56,7 +56,7 @@ func slicerFail(w http.ResponseWriter, err error) {
 }
 
 func (h handlers) prusaVersion(w http.ResponseWriter, _ *http.Request) {
-	name := h.svc.Settings().LabName + " beds"
+	name := h.svc.Settings().ServiceName + " beds"
 	version, _ := h.status()["version"].(string)
 
 	w.Header().Set("Content-Type", "application/json")

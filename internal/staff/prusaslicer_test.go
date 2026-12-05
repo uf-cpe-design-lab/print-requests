@@ -33,7 +33,7 @@ func start(t *testing.T) (http.Handler, *app.Service, string) {
 		t.Fatal(err)
 	}
 
-	values, err := settings.Read(settings.Sent{LabName: "Test", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587})
+	values, err := settings.Read(settings.Sent{ServiceName: "Test", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -332,7 +332,7 @@ func TestEstimateTimesOutAndCancels(t *testing.T) {
 	}
 }
 
-func TestEstimateUsesLabProfile(t *testing.T) {
+func TestEstimateUsesUploadedProfile(t *testing.T) {
 	fake := &fakeSlicing{}
 	e := New(Options{Calls: fake, Storage: "scratch", Poll: time.Millisecond,
 		Profile: func() []byte { return []byte("printer_settings_id = Lab XL\nbed_shape = 0x0,360x0,360x360,0x360\n") }})

@@ -133,7 +133,7 @@
         </CardHeader>
         <CardContent>
           <dl class="flex flex-col divide-y divide-border">
-            {@render row('Student portal', status.portal_url ? '' : 'Set portal_url to the address students use, so e-mailed links point there.', portalValue)}
+            {@render row('Request portal', status.portal_url ? '' : 'Set portal_url to the address requesters use, so e-mailed links point there.', portalValue)}
             {@render row('E-mail', status.mail_error || (status.mail ? '' : 'Without a mail server the portal shows links on the page and nobody is told about changes. Set smtp_host and smtp_from.'), mailValue)}
             {@render row('Allowed e-mail domains', '', domainsValue)}
             {@render row('New requests wait for e-mail confirmation', '', confirmValue)}

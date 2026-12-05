@@ -5,7 +5,7 @@
 // project carries. So each model is first made into such a project: an STL or
 // OBJ is wrapped into a new 3MF, centred on the bed; a PrusaSlicer 2 project
 // keeps its objects, modifiers and painting; a 3MF from another program is
-// rebuilt from its meshes. Every project carries the lab's PrusaSlicer profile
+// rebuilt from its meshes. Every project carries the uploaded PrusaSlicer profile
 // with the part's layer height, infill and supports laid over it.
 //
 // The call to Server slicing runs as this module, through routes.call. A
@@ -91,7 +91,7 @@ type Options struct {
 	Storage string
 	// Folder is the folder in Storage. Default "print-requests-estimates".
 	Folder string
-	// Profile answers the lab's PrusaSlicer profile, as exported from
+	// Profile answers the uploaded PrusaSlicer profile, as exported from
 	// PrusaSlicer. Nil, or an empty answer, uses DefaultProfile.
 	Profile func() []byte
 	// Slicer names a PrusaSlicer version Server slicing must use. Empty
@@ -165,7 +165,7 @@ func New(opts Options) *Estimator {
 	return e
 }
 
-// profile is the lab's profile, or the embedded baseline.
+// profile is the uploaded profile, or the embedded baseline.
 func (e *Estimator) profile() ([]byte, Profile, error) {
 	var raw []byte
 	if e.opts.Profile != nil {

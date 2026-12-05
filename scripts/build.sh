@@ -65,7 +65,7 @@ say "Building the staff pages"
 (cd ui && pnpm install --silent && pnpm run build)
 test -f ui/dist/ui/index.js || { echo "The bundle did not build"; exit 1; }
 
-say "Building the student portal"
+say "Building the public portal"
 # A page of its own, built into internal/portal/static, which the Go binary embeds.
 (cd portal-ui && pnpm install --silent && pnpm run build > /dev/null)
 test -f internal/portal/static/index.html || { echo "The portal did not build"; exit 1; }

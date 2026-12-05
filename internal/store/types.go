@@ -61,7 +61,7 @@ type State struct {
 	Requests  map[string]*Request `json:"requests"`
 	Beds      map[string]*Bed     `json:"beds"`
 	Form      *form.Spec          `json:"form,omitempty"`    // nil until staff save one; the default applies
-	Profile   *Profile            `json:"profile,omitempty"` // the lab's PrusaSlicer profile for estimates
+	Profile   *Profile            `json:"profile,omitempty"` // the uploaded PrusaSlicer profile for estimates
 	Logins    map[string]*Token   `json:"logins"`            // sign-in links by the hash of their secret
 	Sessions  map[string]*Token   `json:"sessions"`          // portal sessions by the hash of their secret
 	Downloads map[string]*Token   `json:"downloads"`

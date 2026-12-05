@@ -11,9 +11,8 @@
     Button,
     Chip,
     Input,
-    MaterialPill,
-    MaterialSwatch,
   } from '@prusa/connect-ui/primitives';
+  import { MaterialPill, MaterialSwatch } from '../vendor/connect-ui';
 
   import { fuzzyMatch } from '../lib/fuzzy';
   import type { Material } from '../lib/types';

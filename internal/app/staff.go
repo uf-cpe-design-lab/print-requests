@@ -80,7 +80,7 @@ func (s *Service) Decide(requestID, status, message, who string) (*store.Request
 func (s *Service) tellDecision(request *store.Request, previous, status, message string) {
 	quote := ""
 	if message != "" {
-		quote = "\n\nFrom " + s.Settings().LabName + ":\n" + message
+		quote = "\n\nFrom " + s.Settings().ServiceName + ":\n" + message
 	}
 
 	switch status {
@@ -91,7 +91,7 @@ func (s *Service) tellDecision(request *store.Request, previous, status, message
 
 		s.notifyRequester(request, "", "is approved", fmt.Sprintf("Your request %s \"%s\" is approved and waits for a printer.%s", request.Label(), request.Title, quote))
 	case store.StatusChanges:
-		s.notifyRequester(request, "", "needs a change", fmt.Sprintf("%s looked at your request %s \"%s\" and needs a change before printing.%s\n\nAnswer on the request's page.", s.Settings().LabName, request.Label(), request.Title, quote))
+		s.notifyRequester(request, "", "needs a change", fmt.Sprintf("%s looked at your request %s \"%s\" and needs a change before printing.%s\n\nAnswer on the request's page.", s.Settings().ServiceName, request.Label(), request.Title, quote))
 	case store.StatusRejected:
 		s.notifyRequester(request, "", "was not accepted", fmt.Sprintf("Your request %s \"%s\" was not accepted.%s", request.Label(), request.Title, quote))
 	case store.StatusReady:
@@ -145,7 +145,7 @@ func (s *Service) Comment(requestID, text string, public bool, who string) (*sto
 		return nil
 	})
 	if err == nil && public {
-		s.notifyRequester(out, "", "has a new comment", fmt.Sprintf("%s wrote about your request %s \"%s\":\n\n%s", s.Settings().LabName, out.Label(), out.Title, text))
+		s.notifyRequester(out, "", "has a new comment", fmt.Sprintf("%s wrote about your request %s \"%s\":\n\n%s", s.Settings().ServiceName, out.Label(), out.Title, text))
 	}
 
 	return out, err

@@ -1,5 +1,5 @@
 // Command print-requests is a Prusa Connect module: a public portal where
-// students ask for prints, a review board for staff, and beds that staff start
+// people ask for prints, a review board for staff, and beds that staff start
 // by hand from a printer station.
 //
 // Built on Prusa Connect by Prusa Research.
@@ -160,7 +160,7 @@ func (m *module) configure(_ context.Context, sent settings.Sent, grants wirerpc
 	if values.EstimateStorage != "" {
 		svc.Estimator = estimator{slicer: estimate.New(estimate.Options{
 			Calls: calls, Files: storageapi.NewClient(m.conn), Storage: values.EstimateStorage,
-			Profile: svc.LabProfile, Application: name + " " + string(release),
+			Profile: svc.SlicerProfile, Application: name + " " + string(release),
 		})}
 	}
 

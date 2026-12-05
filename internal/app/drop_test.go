@@ -15,7 +15,7 @@ import (
 func printingBed(t *testing.T, h *harness) (*store.Bed, string) {
 	t.Helper()
 
-	done := must(h.submit("alice@ufl.edu", h.upload("a.stl", "solid a"), h.upload("b.stl", "solid b"), h.upload("c.stl", "solid c")))
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "solid a"), h.upload("b.stl", "solid b"), h.upload("c.stl", "solid c")))
 	must(h.svc.Decide(done.Request.ID, store.StatusApproved, "", "user:staff"))
 
 	var refs []app.PartRef
