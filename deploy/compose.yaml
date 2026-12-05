@@ -1,0 +1,46 @@
+# Prusa Connect beta.3 with the print-requests extension, for the lab server
+# or a 64-bit Raspberry Pi. Put this file, config.yaml and the built release
+# folder (print-requests/, from scripts/build.sh) in one folder, then:
+#
+#   docker compose up -d
+#
+# Port 8080 is Connect: the web app, the API and the printers.
+# Port 8090 is the student portal, once you approve the extension's port.
+services:
+  prusa-connect:
+    image: ghcr.io/prusa3d/prusa-connect:0.1.0-beta.3
+    container_name: prusa_connect
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "8090:8090"
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro
+      - ./print-requests:/opt/local-modules/print-requests:ro
+      - prusa_connect_config:/config/config.d
+      - prusa_connect_storage:/storage
+      # Installed extensions and their data, print-requests' records and
+      # uploaded models included. Back this one up.
+      - prusa_connect_data:/data
+      - prusa_connect_files:/files
+      - prusa_connect_tmp:/tmp
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+volumes:
+  prusa_connect_config:
+    name: prusa-connect_prusa_connect_config
+  prusa_connect_storage:
+    name: prusa-connect_prusa_connect_storage
+  prusa_connect_data:
+    name: prusa-connect_prusa_connect_data
+  prusa_connect_files:
+    name: prusa-connect_prusa_connect_files
+  prusa_connect_tmp:
+    name: prusa-connect_prusa_connect_tmp

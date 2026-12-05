@@ -1,0 +1,30 @@
+{
+  "name": "print-requests-portal",
+  "version": "0.1.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "The student portal of print-requests: the request form, tracking and e-mail sign-in, built from Prusa Connect's own components and served by the module on its own port.",
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite",
+    "check": "svelte-check --tsconfig ./tsconfig.json"
+  },
+  "dependencies": {
+    "@prusa/connect": "0.1.0",
+    "@prusa/connect-ui": "0.1.0"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "1.58.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "@tailwindcss/vite": "4.3.3",
+    "@types/node": "22.20.5",
+    "svelte": "5.57.2",
+    "svelte-check": "4.7.6",
+    "tailwindcss": "4.3.3",
+    "typescript": "6.0.3",
+    "vite": "8.3.4"
+  },
+  "packageManager": "pnpm@11.3.0",
+  "engines": { "node": ">=22.12.0" }
+}

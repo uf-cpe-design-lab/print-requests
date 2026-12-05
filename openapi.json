@@ -1,0 +1,1379 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "print-requests",
+    "version": "0.1.0",
+    "description": "The staff routes of the print-requests module. Students use the portal on the module's own port instead."
+  },
+  "paths": {
+    "/status": {
+      "get": {
+        "operationId": "read-status",
+        "summary": "How the module is set up",
+        "description": "The portal's port and address, whether mail and cameras are set up, and where the material list comes from. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requests": {
+      "get": {
+        "operationId": "list-requests",
+        "summary": "Every request in short",
+        "description": "One row for each request, for the board. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requests/{id}": {
+      "get": {
+        "operationId": "get-request",
+        "summary": "One request",
+        "description": "A request with its files, parts and history. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/decision": {
+      "post": {
+        "operationId": "decide-request",
+        "summary": "Move a request to another status",
+        "description": "Approves, asks for changes, rejects, cancels, marks ready or picked up, with a message the requester reads by e-mail. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/comments": {
+      "post": {
+        "operationId": "comment-request",
+        "summary": "Write on a request",
+        "description": "A public comment is e-mailed to the requester. A private one is a note for staff. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/parts": {
+      "patch": {
+        "operationId": "edit-parts",
+        "summary": "Change a request's parts and materials",
+        "description": "Adds, renames or drops parts, and sets the material choices of the request or of one part. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/estimate": {
+      "post": {
+        "operationId": "set-estimate",
+        "summary": "Record an estimate",
+        "description": "Keeps a print time and filament weight that staff worked out. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/assign": {
+      "post": {
+        "operationId": "assign-request",
+        "summary": "Name who looks after a request",
+        "description": "Keeps the name of the staff member who looks after the request. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/download": {
+      "post": {
+        "operationId": "download-link",
+        "summary": "Make a download link for request files",
+        "description": "Answers a portal link, valid for 15 minutes, for one file or for every file as a zip. Files pass through the portal because this mount answers at most 1 MiB. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/candidates": {
+      "get": {
+        "operationId": "list-candidates",
+        "summary": "Parts that wait for a bed",
+        "description": "Parts of approved requests that are on no bed, earliest deadline first. material narrows them to parts that accept it. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "material",
+            "in": "query",
+            "required": false,
+            "description": "Only parts that accept this material.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds": {
+      "get": {
+        "operationId": "list-beds",
+        "summary": "Every bed",
+        "description": "Every bed, newest first. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "create-bed",
+        "summary": "Make a bed",
+        "description": "Makes a bed of parts. The parts leave the waiting list. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/beds/{id}": {
+      "get": {
+        "operationId": "get-bed",
+        "summary": "One bed",
+        "description": "One bed with its parts and print. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "update-bed",
+        "summary": "Change a bed",
+        "description": "Changes the name, material, note or parts of a bed that has not started. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/gcode": {
+      "put": {
+        "operationId": "upload-gcode",
+        "summary": "Upload the G-code of a bed",
+        "description": "The body is the sliced file and name its file name. The module reads the print time, weight, printer model and object names out of it. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The G-code file.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file name, such as plate.bgcode.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/start": {
+      "post": {
+        "operationId": "start-bed",
+        "summary": "Print a bed on a printer",
+        "description": "Sends the bed's G-code to a printer and starts it, as the person who asked. Nothing else starts a bed. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/review": {
+      "post": {
+        "operationId": "review-bed",
+        "summary": "Check the parts of an ended bed",
+        "description": "Marks each part printed or to be printed again. A request whose parts are all printed becomes ready, and its requester is told. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/archive": {
+      "post": {
+        "operationId": "archive-bed",
+        "summary": "Give up a bed",
+        "description": "Puts the parts of a bed that has not started back on the waiting list. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/reset": {
+      "post": {
+        "operationId": "reset-bed",
+        "summary": "Take back a bed that is stuck",
+        "description": "Moves a bed that waits for a print that never started, or ended unseen, back to prepared. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/materials": {
+      "get": {
+        "operationId": "list-materials",
+        "summary": "The material list",
+        "description": "The materials the form offers, read from Prusa's Materials extension, and why it offers none. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/requests/{id}/estimate/auto": {
+      "post": {
+        "operationId": "auto-estimate",
+        "summary": "Estimate by slicing",
+        "description": "Slices every file of the request through the server-slicing extension in the background and keeps the total, unless staff typed one. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/form": {
+      "get": {
+        "operationId": "get-form",
+        "summary": "The request form",
+        "description": "The request form staff set up, the default one, the question types and whether automatic estimates work. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "set-form",
+        "summary": "Save the request form",
+        "description": "Checks and keeps the request form: its title, intro, terms and questions. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/profile": {
+      "put": {
+        "operationId": "set-profile",
+        "summary": "Upload the PrusaSlicer profile",
+        "description": "Keeps the PrusaSlicer configuration (File \u2192 Export \u2192 Export Config) automatic estimates slice with. The body is the .ini file and the name is in the query. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The exported .ini file.",
+          "content": {
+            "text/plain": {
+              "schema": {
+                "type": "string"
+              }
+            },
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "The file's name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "drop-profile",
+        "summary": "Use the built-in profile",
+        "description": "Forgets the uploaded profile, so estimates use the slicer's approximate built-in one. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/materials/images/{id}": {
+      "get": {
+        "operationId": "material-image",
+        "summary": "A material's preview",
+        "description": "The preview of a material by its uuid in the Materials extension, a JPEG. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The preview's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/project": {
+      "post": {
+        "operationId": "write-bed-project",
+        "summary": "Write the PrusaSlicer project of a bed",
+        "description": "Writes a .3mf with every part of the bed laid out and named as the G-code labels will name it, each part's layer height, infill and supports as its object's own settings, and the uploaded profile. A project staff uploaded is kept unless fresh is true. Answers a short-lived download link on the portal's port, since a module route answers at most 1 MiB. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "upload-bed-project",
+        "summary": "Upload the PrusaSlicer project of a bed",
+        "description": "The body is the .3mf staff saved from PrusaSlicer and name its file name. The bed keeps it in place of the project the module wrote. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The .3mf project.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file name, such as plate.3mf.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/project/download": {
+      "post": {
+        "operationId": "bed-project-link",
+        "summary": "A link to the project of a bed",
+        "description": "Answers a short-lived link on the portal's port to download the project the bed keeps. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/prusaslicer/api/version": {
+      "get": {
+        "operationId": "prusalink-version",
+        "summary": "PrusaLink version, for PrusaSlicer",
+        "description": "What PrusaSlicer asks on Test and before each upload to a physical printer of host type PrusaLink. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "view",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prusaslicer/api/v1/storage": {
+      "get": {
+        "operationId": "prusalink-storage",
+        "summary": "PrusaLink storage, for PrusaSlicer",
+        "description": "One storage, /local, never full. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "view",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/prusaslicer/api/v1/files/{storage}/{name}": {
+      "put": {
+        "operationId": "prusalink-put",
+        "summary": "G-code from PrusaSlicer 2.6 and later",
+        "description": "The body is the G-code. It lands on the bed its name names, bed-<id> \u2026, as PrusaSlicer names the output of a bed project. Nothing starts printing: staff start beds on the Printer station. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The G-code.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "storage",
+            "in": "path",
+            "required": true,
+            "description": "The storage, local.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "description": "The file name.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/prusaslicer/api/files/{storage}": {
+      "post": {
+        "operationId": "prusalink-post",
+        "summary": "G-code from PrusaSlicer 2.5 and older",
+        "description": "A form with the G-code in the part named file. It lands on the bed its name names, as for the PUT route. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "201": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The form.",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "storage",
+            "in": "path",
+            "required": true,
+            "description": "The storage, local.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/files/{file}/mesh": {
+      "get": {
+        "operationId": "file-mesh",
+        "summary": "A file's 3D preview",
+        "description": "The model of one file of a request as at most 15 000 triangles, centred on the bed and standing on z = 0, for a browser to turn in 3D: vertices, triangles, parts, bounds in mm, whether it was simplified and the triangles of the file itself. STEP, STP and AMF files have no preview and answer 404. The host takes view_resource on the module's instance before this is called.",
+        "x-scope": "read",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "description": "The file's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/requests/{id}/files": {
+      "put": {
+        "operationId": "attach-request-file",
+        "summary": "Upload a model to a request",
+        "description": "Keeps a model staff upload to a request, such as a fixed or turned STL, with the request's settings, and adds copies parts of it that wait for a bed. The body is the file; name and copies are in the query. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "The G-code file.",
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The file's name, such as bracket.stl.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "copies",
+            "in": "query",
+            "required": false,
+            "description": "How many copies to print, 1 to 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/parts/{request}/{part}/drop": {
+      "post": {
+        "operationId": "drop-printing-part",
+        "summary": "Take a part off a print",
+        "description": "Takes a part off a bed that prints: not printed at all (outcome dropped) or printed again on another plate (outcome again). With cancel_on_printer the printer is asked first to skip the part's object for the rest of the print; when it refuses, nothing changes. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "What happens to the part.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "dropped",
+                      "again"
+                    ]
+                  },
+                  "cancel_on_printer": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "outcome"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "request",
+            "in": "path",
+            "required": true,
+            "description": "The part's request.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "part",
+            "in": "path",
+            "required": true,
+            "description": "The part.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/beds/{id}/finish": {
+      "post": {
+        "operationId": "finish-bed",
+        "summary": "Mark a printing bed as done",
+        "description": "Ends a sending or printing bed by hand, for a print the server did not see end, so staff can review its parts. The host takes operate_resource on the module's instance before this is called.",
+        "x-scope": "operate",
+        "responses": {
+          "200": {
+            "description": "The answer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "description": "The fields of the change.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The record's id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    }
+  }
+}

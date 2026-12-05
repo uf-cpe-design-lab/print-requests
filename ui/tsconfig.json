@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "skipLibCheck": true,
+    "types": ["svelte", "vite/client", "node"],
+    "paths": {
+      "@prusa/connect": ["../.core/packages/typescript/src/index.ts"],
+      "@prusa/connect-ui": ["../.core/packages/svelte/src/index.ts"],
+      "@prusa/connect-ui/build": ["../.core/packages/svelte/build/module.ts"],
+      "@prusa/connect-ui/*": ["../.core/packages/svelte/src/*/index.ts"]
+    }
+  },
+  "include": ["src", "*.config.ts", "*.config.js"]
+}

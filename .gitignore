@@ -1,0 +1,17 @@
+# Checkout of prusa3d/prusa-connect for the SDK (scripts/build.sh)
+.core
+forks/
+
+# Builds
+/print-requests
+/portal-preview
+release/
+ui/dist/
+internal/portal/static/*
+!internal/portal/static/.gitkeep
+node_modules/
+
+# Local demo state
+.play/
+HANDOFF.md
+.DS_Store

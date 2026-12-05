@@ -1,0 +1,360 @@
+package portal_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"github.com/uf-cpe-design-lab/print-requests/internal/fakematerials"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/uf-cpe-design-lab/print-requests/internal/app"
+	"github.com/uf-cpe-design-lab/print-requests/internal/mail"
+	"github.com/uf-cpe-design-lab/print-requests/internal/portal"
+	"github.com/uf-cpe-design-lab/print-requests/internal/settings"
+	"github.com/uf-cpe-design-lab/print-requests/internal/store"
+)
+
+func start(t *testing.T) (*httptest.Server, *app.Service) {
+	t.Helper()
+
+	st, err := store.Open(t.TempDir(), time.Now)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	values, err := settings.Read(settings.Sent{
+		LabName: "Test lab", AllowedDomains: []string{"ufl.edu"}, MaxUploadMiB: 1, MaxFiles: 3,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	live := &settings.Live{}
+	live.Set(values)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+
+	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Log: t.Logf, Calls: fakematerials.Lab()}
+	server := httptest.NewServer(portal.New(svc).Handler())
+	t.Cleanup(server.Close)
+
+	return server, svc
+}
+
+// draft uploads one model the way the form does, and answers its id.
+func draft(t *testing.T, client *http.Client, base, name, content string) (int, string) {
+	t.Helper()
+
+	request, _ := http.NewRequest(http.MethodPut, base+"/api/drafts?name="+name, strings.NewReader(content))
+	request.Header.Set("X-Portal", "1")
+
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	var kept app.Draft
+	_ = json.NewDecoder(response.Body).Decode(&kept)
+
+	return response.StatusCode, kept.ID
+}
+
+// submission answers the JSON of a form naming the drafts; the first draft
+// asks for 2 copies through the answers for all parts.
+func submission(t *testing.T, email string, drafts ...string) *bytes.Buffer {
+	t.Helper()
+
+	parts := make([]map[string]any, 0, len(drafts))
+	for _, id := range drafts {
+		parts = append(parts, map[string]any{"draft": id})
+	}
+
+	raw, _ := json.Marshal(map[string]any{
+		"name": "Alice", "email": email, "accepted": true,
+		"answers": map[string]any{"group": "EEL4924"},
+		"all":     map[string]any{"material": []string{"*"}, "copies": 2},
+		"parts":   parts,
+	})
+
+	return bytes.NewBuffer(raw)
+}
+
+func post(t *testing.T, client *http.Client, url, contentType string, body *bytes.Buffer, portalHeader bool) (*http.Response, map[string]any) {
+	t.Helper()
+
+	request, _ := http.NewRequest(http.MethodPost, url, body)
+	request.Header.Set("Content-Type", contentType)
+
+	if portalHeader {
+		request.Header.Set("X-Portal", "1")
+	}
+
+	response, err := client.Do(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	var answer map[string]any
+	_ = json.NewDecoder(response.Body).Decode(&answer)
+
+	return response, answer
+}
+
+func TestPagesCarryAStrictPolicy(t *testing.T) {
+	server, _ := start(t)
+
+	for _, path := range []string{"/", "/my", "/r/abc"} {
+		response, err := http.Get(server.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		response.Body.Close()
+
+		if response.StatusCode != http.StatusOK {
+			t.Fatalf("%s answered %d", path, response.StatusCode)
+		}
+
+		csp := response.Header.Get("Content-Security-Policy")
+		if !strings.Contains(csp, "script-src 'self'") || response.Header.Get("Referrer-Policy") != "no-referrer" {
+			t.Fatalf("%s carries policy %q", path, csp)
+		}
+	}
+
+	response, _ := http.Get(server.URL + "/assets/index.html")
+	if response.StatusCode != http.StatusNotFound {
+		t.Fatal("a page is served as an asset")
+	}
+}
+
+func TestAFormPostedFromElsewhereIsRefused(t *testing.T) {
+	server, _ := start(t)
+	_, id := draft(t, http.DefaultClient, server.URL, "a.stl", "solid a")
+
+	response, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", id), false)
+	if response.StatusCode != http.StatusForbidden {
+		t.Fatalf("a post with no X-Portal answered %d", response.StatusCode)
+	}
+}
+
+func TestSubmitTrackAndComment(t *testing.T) {
+	server, svc := start(t)
+	_, bracket := draft(t, http.DefaultClient, server.URL, "bracket.stl", "solid bracket")
+	_, knob := draft(t, http.DefaultClient, server.URL, "knob.3mf", "PK")
+
+	response, answer := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json",
+		submission(t, "alice@ufl.edu", bracket, knob), true)
+	if response.StatusCode != http.StatusCreated {
+		t.Fatalf("submit answered %d: %v", response.StatusCode, answer)
+	}
+
+	link, _ := answer["link"].(string)
+	if link == "" || answer["label"] != "#0001" {
+		t.Fatalf("got %v", answer)
+	}
+
+	secret := link[strings.LastIndex(link, "/")+1:]
+
+	tracked, err := http.Get(server.URL + "/api/track/" + secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var view app.PublicView
+	_ = json.NewDecoder(tracked.Body).Decode(&view)
+	tracked.Body.Close()
+
+	if view.Total != 4 || len(view.Files) != 2 || view.Status != store.StatusSubmitted {
+		t.Fatalf("got %+v", view)
+	}
+
+	if view.Files[0].Settings == nil || view.Files[0].Settings.Copies != 2 || len(view.Answers) == 0 {
+		t.Fatalf("the settings and answers did not come through: %+v", view)
+	}
+
+	// A draft is used once.
+	again, _ := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", bracket), true)
+	if again.StatusCode != http.StatusBadRequest {
+		t.Fatalf("a used draft answered %d", again.StatusCode)
+	}
+
+	comment := bytes.NewBufferString(`{"text":"Please use black if you can"}`)
+	response, _ = post(t, http.DefaultClient, server.URL+"/api/track/"+secret+"/comments", "application/json", comment, true)
+
+	if response.StatusCode != http.StatusOK {
+		t.Fatalf("comment answered %d", response.StatusCode)
+	}
+
+	request, _ := svc.Find(view.ID)
+	if last := request.Timeline[len(request.Timeline)-1]; last.Who != "requester" || last.Kind != store.EntryComment {
+		t.Fatalf("the comment is not on the request: %+v", last)
+	}
+
+	camera, _ := http.Get(server.URL + "/api/track/" + secret + "/camera")
+	if camera.StatusCode != http.StatusNotFound {
+		t.Fatal("a camera answered for a request that prints nothing")
+	}
+}
+
+func TestATooLargeUploadIsRefused(t *testing.T) {
+	server, _ := start(t)
+	status, _ := draft(t, http.DefaultClient, server.URL, "big.stl", strings.Repeat("x", 3<<20))
+	if status != http.StatusRequestEntityTooLarge && status != http.StatusBadRequest {
+		t.Fatalf("a 3 MiB upload over a 1 MiB limit answered %d", status)
+	}
+
+	if status, _ = draft(t, http.DefaultClient, server.URL, "virus.exe", "MZ"); status != http.StatusBadRequest {
+		t.Fatalf("an .exe answered %d", status)
+	}
+}
+
+func TestSignInWithACookie(t *testing.T) {
+	server, _ := start(t)
+	jar, _ := cookiejar.New(nil)
+	client := &http.Client{Jar: jar}
+
+	response, answer := post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@gmail.com"}`), true)
+	if response.StatusCode != http.StatusBadRequest {
+		t.Fatalf("a gmail address answered %d", response.StatusCode)
+	}
+
+	_, answer = post(t, client, server.URL+"/api/signin", "application/json", bytes.NewBufferString(`{"email":"bob@ufl.edu"}`), true)
+
+	link, _ := answer["link"].(string)
+	if link == "" {
+		t.Fatalf("no link without mail: %v", answer)
+	}
+
+	path := link[strings.Index(link, "/signin/"):]
+
+	signedIn, err := client.Get(server.URL + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signedIn.Body.Close()
+
+	mine, _ := client.Get(server.URL + "/api/my")
+	var body map[string]any
+	_ = json.NewDecoder(mine.Body).Decode(&body)
+	mine.Body.Close()
+
+	if body["email"] != "bob@ufl.edu" {
+		t.Fatalf("not signed in after the link: %v", body)
+	}
+
+	// A signed-in submission takes the session's address, whatever the form says.
+	_, id := draft(t, client, server.URL, "a.stl", "x")
+
+	_, answer = post(t, client, server.URL+"/api/requests", "application/json", submission(t, "someone.else@ufl.edu", id), true)
+	if answer["label"] == nil {
+		t.Fatalf("got %v", answer)
+	}
+
+	mine, _ = client.Get(server.URL + "/api/my")
+	_ = json.NewDecoder(mine.Body).Decode(&body)
+	mine.Body.Close()
+
+	if rows, _ := body["requests"].([]any); len(rows) != 1 {
+		t.Fatalf("the signed-in submission is not bob's: %v", body)
+	}
+}
+
+// cubeSTL is a 10 mm cube as an ASCII STL.
+func cubeSTL() string {
+	v := [][3]int{{0, 0, 0}, {10, 0, 0}, {10, 10, 0}, {0, 10, 0}, {0, 0, 10}, {10, 0, 10}, {10, 10, 10}, {0, 10, 10}}
+	f := [][3]int{{0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 1, 5}, {0, 5, 4}, {1, 2, 6}, {1, 6, 5}, {2, 3, 7}, {2, 7, 6}, {3, 0, 4}, {3, 4, 7}}
+
+	var b strings.Builder
+
+	b.WriteString("solid cube\n")
+
+	for _, t := range f {
+		b.WriteString("facet normal 0 0 0\nouter loop\n")
+
+		for _, i := range t {
+			fmt.Fprintf(&b, "vertex %d %d %d\n", v[i][0], v[i][1], v[i][2])
+		}
+
+		b.WriteString("endloop\nendfacet\n")
+	}
+
+	b.WriteString("endsolid cube\n")
+
+	return b.String()
+}
+
+func getJSON(t *testing.T, client *http.Client, url string) (int, map[string]any) {
+	t.Helper()
+
+	response, err := client.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+
+	var body map[string]any
+	_ = json.NewDecoder(response.Body).Decode(&body)
+
+	return response.StatusCode, body
+}
+
+func TestModelsHaveA3DPreview(t *testing.T) {
+	server, svc := start(t)
+
+	_, cube := draft(t, http.DefaultClient, server.URL, "cube.stl", cubeSTL())
+	_, step := draft(t, http.DefaultClient, server.URL, "enclosure.step", "ISO-10303-21;")
+
+	status, body := getJSON(t, http.DefaultClient, server.URL+"/api/drafts/"+cube+"/mesh")
+	if status != http.StatusOK || body["triangles_total"] != 12.0 {
+		t.Fatalf("draft preview answered %d: %v", status, body)
+	}
+
+	if bounds, _ := body["bounds"].(map[string]any); bounds["x"] != 10.0 {
+		t.Fatalf("bounds %v", body["bounds"])
+	}
+
+	if status, body = getJSON(t, http.DefaultClient, server.URL+"/api/drafts/"+step+"/mesh"); status != http.StatusNotFound ||
+		!strings.Contains(fmt.Sprint(body["error"]), "STEP") {
+		t.Fatalf("a STEP draft answered %d: %v", status, body)
+	}
+
+	if status, _ = getJSON(t, http.DefaultClient, server.URL+"/api/drafts/nope/mesh"); status != http.StatusNotFound {
+		t.Fatalf("an unknown draft answered %d", status)
+	}
+
+	response, answer := post(t, http.DefaultClient, server.URL+"/api/requests", "application/json", submission(t, "alice@ufl.edu", cube), true)
+	if response.StatusCode != http.StatusCreated {
+		t.Fatalf("submit answered %d: %v", response.StatusCode, answer)
+	}
+
+	link, _ := answer["link"].(string)
+	secret := link[strings.LastIndex(link, "/")+1:]
+
+	_, view := getJSON(t, http.DefaultClient, server.URL+"/api/track/"+secret)
+	files, _ := view["files"].([]any)
+	file, _ := files[0].(map[string]any)
+
+	if status, body = getJSON(t, http.DefaultClient, server.URL+"/api/track/"+secret+"/files/"+fmt.Sprint(file["id"])+"/mesh"); status != http.StatusOK ||
+		body["triangles_total"] != 12.0 {
+		t.Fatalf("the tracked file's preview answered %d: %v", status, body)
+	}
+
+	// The preview is kept by the file's hash.
+	kept, _ := filepath.Glob(svc.Store.Abs(filepath.Join("previews", "*.json")))
+	if len(kept) != 1 {
+		t.Fatalf("kept previews: %v", kept)
+	}
+
+	if status, _ = getJSON(t, http.DefaultClient, server.URL+"/api/my/"+fmt.Sprint(view["id"])+"/files/"+fmt.Sprint(file["id"])+"/mesh"); status != http.StatusUnauthorized {
+		t.Fatalf("a stranger's look answered %d", status)
+	}
+}

@@ -1,0 +1,26 @@
+/* The portal's one stylesheet, set up the way Prusa Connect's own web app is
+   (frontend/src/styles/global.css): Tailwind, this app's own tree, and the
+   library's app.css, which brings the theme and the scan of its components.
+   The portal is a page of its own and not a module inside the host, so it
+   takes Tailwind's preflight too. */
+@import 'tailwindcss';
+@source './';
+@import '@prusa/connect-ui/app.css';
+
+/* Inter, served by the portal itself. The library names the family in
+   --font-sans and ships no file (see the web app's global.css). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/InterVariable.woff2') format('woff2');
+}
+
+@layer base {
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+}

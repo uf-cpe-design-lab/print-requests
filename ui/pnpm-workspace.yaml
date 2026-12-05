@@ -1,0 +1,12 @@
+packages:
+  - .
+
+savePrefix: ''
+allowBuilds: {}
+autoInstallPeers: false
+
+# The library and the SDK come from a checkout of prusa-connect in ../.core
+# until Prusa publishes them on npm. scripts/build.sh makes that checkout.
+overrides:
+  '@prusa/connect': 'link:../.core/packages/typescript'
+  '@prusa/connect-ui': 'link:../.core/packages/svelte'

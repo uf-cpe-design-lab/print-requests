@@ -1,0 +1,9 @@
+/* This module's own Tailwind: the theme in scope, only the utilities this
+   module names emitted. See styling-a-module.md in prusa-connect. */
+@reference 'tailwindcss';
+@reference '@prusa/connect-ui/tokens.css';
+@layer utilities {
+  @tailwind utilities;
+}
+@source './';
+@source '../node_modules/@prusa/connect-ui/dist';

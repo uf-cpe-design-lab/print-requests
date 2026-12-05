@@ -1,0 +1,172 @@
+# Print requests: students ask for prints on a public portal, staff review
+# them, lay parts out on beds and start each bed by hand from the Beds tab.
+#
+# Built on Prusa Connect by Prusa Research.
+
+name: print-requests
+title: Print requests
+summary: A public request form with tracking links and e-mail sign-in, a review board, and beds that staff slice in PrusaSlicer and send to a printer by hand.
+codeowner: UF CpE Design Lab
+kind: sink
+version: 0.1.0
+license: AGPL-3.0-only
+contract_major: 1
+openapi: openapi.json
+
+require:
+  core: ">=0.1.0-beta.2"
+  core-device.list: "*"
+  core-device.get: "*"
+  core-device.jobs: "*"
+  core-device.print: "*"
+  core-device.command: "*"
+  core-bus.subscribe: "*"
+  core-storage.write: "*"
+
+suggest:
+  com.github.aux.prusa3d.materials: "Offers the materials you have spools of on the request form, with their photos"
+  com.github.aux.prusa3d.server-slicing: "Slices each model for automatic print-time and filament estimates"
+calls:
+  - com.github.aux.prusa3d.materials
+  - com.github.aux.prusa3d.server-slicing
+
+needs:
+  # Request files, prepared G-code and the module's records live here.
+  data: true
+  memory_mib: 192
+  listen:
+    - name: portal
+      tcp: 8090
+      why: the public request portal students open, with its own uploads and e-mail sign-in
+
+routes:
+  staged:
+    - method: PUT
+      path: /requests/{id}/files
+      max_mib: 256
+      title: Upload a model to a request
+    - method: PUT
+      path: /beds/{id}/gcode
+      max_mib: 512
+      title: Upload the G-code of a bed
+    - method: PUT
+      path: /beds/{id}/project
+      max_mib: 256
+      title: Upload the PrusaSlicer project of a bed
+    # PrusaSlicer sends a bed's G-code here as it sends one to a printer with
+    # PrusaLink: 2.6 and later with PUT, older releases with POST in a form.
+    - method: PUT
+      path: /prusaslicer/api/v1/files/{storage}/{name}
+      max_mib: 512
+      title: G-code from PrusaSlicer 2.6 and later
+    - method: POST
+      path: /prusaslicer/api/files/{storage}
+      max_mib: 512
+      title: G-code from PrusaSlicer 2.5 and older
+
+# observe: follow the prints this module started. operate and read_storage:
+# start a bed for the staff member who pressed Start, from the module's own
+# print/ folder.
+permissions:
+  - observe
+  - operate
+  - read_storage
+  - write_storage
+
+egress:
+  - option: smtp_host
+    ports: [25, 465, 587]
+    from: process
+    why: Sends sign-in links, tracking links and status changes by e-mail.
+    sends: The requester's e-mail address, the request number, its status and staff comments.
+
+  - option: core_url
+    from: process
+    why: Reads a snapshot of the camera of a printer while it prints a requester's part, with camera_token.
+    sends: The camera token and the camera's name.
+
+options:
+  - key: lab_name
+    type: string
+    default: "Print service"
+    summary: The name the portal and the e-mails show.
+  - key: portal_url
+    type: string
+    default: ""
+    summary: The address students open, such as https://print.example.edu. Links in e-mails use it. Empty uses the address of each request.
+  - key: allowed_domains
+    type: list
+    default: '[]'
+    summary: E-mail domains that may submit and sign in, such as example.edu. A subdomain counts, so example.edu also allows cs.example.edu. Empty allows every domain.
+  - key: require_confirmation
+    type: bool
+    default: "true"
+    summary: A request reaches the board only after its requester opens the link sent by e-mail. Ignored while no mail server is set.
+  - key: pickup_step
+    type: bool
+    default: "true"
+    summary: A request whose parts are all printed waits as ready for pickup until staff mark it picked up. Off, it is completed at once; the requester is still told the parts are ready.
+  - key: max_upload_mib
+    type: int
+    default: "100"
+    summary: The largest upload of one request, all files together, in MiB.
+  - key: max_files
+    type: int
+    default: "10"
+    summary: How many files one request may carry.
+  - key: contact
+    type: string
+    default: ""
+    summary: Who to contact with questions, shown at the foot of the portal.
+  - key: staff_emails
+    type: list
+    default: "[]"
+    summary: Addresses told about each new confirmed request.
+  - key: smtp_host
+    type: string
+    default: ""
+    summary: The mail server. Empty sends no mail and shows each link on the page instead.
+  - key: smtp_port
+    type: int
+    default: "587"
+    summary: The mail server's port. 465 uses TLS from the start, any other port STARTTLS when offered.
+  - key: smtp_username
+    type: string
+    default: ""
+    summary: The account on the mail server. Empty sends without signing in.
+  - key: smtp_password
+    type: secret
+    default: ""
+    summary: The password of that account.
+  - key: smtp_from
+    type: string
+    default: ""
+    summary: The sender address, such as "Print service <print@example.edu>".
+
+  - key: camera_token
+    type: secret
+    default: ""
+    summary: A read-only Connect API token. With it, a requester's tracking page shows the camera of the printer while it prints one of their parts. Empty shows no camera.
+  - key: estimate_storage
+    type: string
+    default: "local"
+    summary: The Connect storage automatic estimates slice into, through the server-slicing extension. The module writes its projects and the sliced G-code to a print-requests-estimates folder there. Empty turns automatic estimates off.
+  - key: core_url
+    type: string
+    default: "http://127.0.0.1:8080"
+    summary: Where the module reaches this Connect server for camera snapshots.
+
+platforms:
+  - linux_amd64
+  - linux_arm64
+  - darwin_arm64
+  - darwin_amd64
+
+ui:
+  entry: ui/index.js
+  library: ">=0.0.1 <1.0.0"
+  contributes:
+    pages:
+      - path: requests
+        title: Print requests
+        icon: clipboard-list
