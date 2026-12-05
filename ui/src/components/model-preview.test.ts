@@ -12,7 +12,7 @@ const viewerModule = vi.hoisted(() => ({
   rgbOf: vi.fn((): [number, number, number] => [0.5, 0.5, 0.5]),
   liftDark: vi.fn((colour: readonly [number, number, number]) => colour),
 }));
-vi.mock('../vendor/connect-ui/model-viewer/viewer', () => viewerModule);
+vi.mock('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js', () => viewerModule);
 
 const MESH: PreviewMesh = {
   vertices: [0, 0, 0, 120.4, 0, 0, 0, 79.6, 40],

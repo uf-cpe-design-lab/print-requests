@@ -12,11 +12,10 @@
 </script>
 
 <script lang="ts">
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@prusa/connect-ui/primitives';
+  import { ModelViewer, Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@prusa/connect-ui/primitives';
   import type { ClassValue } from 'svelte/elements';
 
   import { heldApi } from '../lib/host';
-  import { ModelViewer } from '../vendor/connect-ui';
 
   let {
     name,

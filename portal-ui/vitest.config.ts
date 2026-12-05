@@ -15,7 +15,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],
-    exclude: ['src/vendor/**', 'node_modules/**'],
+    exclude: ['node_modules/**'],
     setupFiles: ['./src/test/setup.ts'],
     // The library and its Svelte dependencies ship .svelte files, which have
     // to go through the Svelte plugin rather than straight to Node.

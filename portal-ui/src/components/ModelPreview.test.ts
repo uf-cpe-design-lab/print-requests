@@ -9,8 +9,8 @@ import ModelPreview from './ModelPreview.svelte';
 // The WebGL half of the viewer. By default it is the real one, which finds no
 // WebGL in jsdom; a test that wants a drawn model hands it a fake viewer.
 const webgl = vi.hoisted(() => ({ createViewer: vi.fn(), rgbOf: vi.fn() }));
-vi.mock('../vendor/connect-ui/model-viewer/viewer', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../vendor/connect-ui/model-viewer/viewer')>();
+vi.mock('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js')>();
   webgl.createViewer.mockImplementation(actual.createViewer);
   webgl.rgbOf.mockImplementation(actual.rgbOf);
   return { ...actual, createViewer: webgl.createViewer, rgbOf: webgl.rgbOf };
@@ -31,7 +31,7 @@ const fakeViewer = () => ({ turn: vi.fn(), zoom: vi.fn(), reset: vi.fn(), resize
 
 describe('ModelPreview', () => {
   beforeEach(async () => {
-    const actual = await vi.importActual<typeof import('../vendor/connect-ui/model-viewer/viewer')>('../vendor/connect-ui/model-viewer/viewer');
+    const actual = await vi.importActual<typeof import('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js')>('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js');
     webgl.createViewer.mockReset().mockImplementation(actual.createViewer);
     webgl.rgbOf.mockReset().mockImplementation(() => [1, 0.5, 0]);
   });

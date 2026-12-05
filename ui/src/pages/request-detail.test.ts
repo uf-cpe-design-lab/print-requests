@@ -10,7 +10,7 @@ import { pillTexts, settle } from '../test/ui';
 import RequestDetail from './request-detail.svelte';
 
 // jsdom has no WebGL: the 3D preview's WebGL module draws nothing.
-vi.mock('../vendor/connect-ui/model-viewer/viewer', () => ({
+vi.mock('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js', () => ({
   createViewer: () => undefined,
   rgbOf: () => undefined,
   liftDark: (c: unknown) => c,

@@ -257,7 +257,6 @@ go test ./...                    # the Go half
 | `internal/mail` | SMTP in the background, threaded per request. |
 | `ui/` | The staff pages, built into the bundle Connect serves. |
 | `portal-ui/` | The request page. |
-| `ui/src/vendor/` | Components contributed to Prusa's library, carried here until a release ships them. |
 
 [RELEASING.md](RELEASING.md) says how a release is made and published to the
 marketplace. [CHANGELOG.md](CHANGELOG.md) lists what changed.

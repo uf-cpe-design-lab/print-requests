@@ -9,7 +9,7 @@ import { settle } from '../test/ui';
 import BedsTab from './beds-tab.svelte';
 
 // The 3D preview a part's name opens has no WebGL in jsdom.
-vi.mock('../vendor/connect-ui/model-viewer/viewer', () => ({
+vi.mock('../../node_modules/@prusa/connect-ui/dist/primitives/model-viewer/viewer.js', () => ({
   createViewer: () => undefined,
   rgbOf: () => undefined,
   liftDark: (c: unknown) => c,

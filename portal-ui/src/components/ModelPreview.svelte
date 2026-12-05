@@ -11,8 +11,8 @@
     DialogDescription,
     DialogHeader,
     DialogTitle,
+    ModelViewer,
   } from '@prusa/connect-ui/primitives';
-  import { ModelViewer } from '../vendor/connect-ui';
 
   import { get } from '../lib/api';
   import type { PreviewMesh } from '../lib/types';

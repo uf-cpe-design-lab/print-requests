@@ -10,8 +10,8 @@
     DialogDescription,
     DialogHeader,
     DialogTitle,
+    ModelViewer,
   } from '@prusa/connect-ui/primitives';
-  import { ModelViewer } from '../vendor/connect-ui';
   import ExpandIcon from '@lucide/svelte/icons/expand';
 
   import { problemOf } from '../lib/api';
