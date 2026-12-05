@@ -1,5 +1,7 @@
-# Prusa Connect configuration for the lab server: the beta.2 config.yaml
-# with core.modules and core.modules_local set for print-requests.
+# Prusa Connect configuration for running print-requests with Docker: the
+# config.yaml of Prusa Connect v0.1.0-beta.3, with core.modules and
+# core.modules_local set so the Extensions page offers print-requests and the
+# two extensions it works with.
 
 # Prusa Connect configuration
 #
@@ -50,8 +52,8 @@ core:
     addr: ":8080"
     # The certificate a browser verifies, and its private key. Both empty is
     # plain HTTP, which is the default. Set them to serve HTTPS directly
-    # instead of behind a proxy. There is no minimum-version key: a browser
-    # reaches this listener, and the floor is TLS 1.3.
+    # instead of behind a proxy. There is no minimum-version key: the floor is
+    # TLS 1.2, because PrusaSlicer 2.9 speaks nothing newer.
     tls:
       certificate: ""
       key: ""
@@ -71,9 +73,15 @@ core:
     # database or a module is slower than that.
     request_timeout: 30s
     # The same budget for the routes that hold their answer open: the event
-    # stream, the camera stream, the printer transfers and the storage content
-    # routes. Default 6h. It may not be shorter than request_timeout.
+    # stream, the camera stream, the printer transfers, the storage content
+    # routes and staging a core release. Default 6h. It may not be shorter
+    # than request_timeout.
     stream_timeout: 6h
+    # The largest file, in bytes, one upload to a storage of this server may
+    # be. Default 209715200 (200 MiB), from 1 MiB to just under 4 GiB. A
+    # reverse proxy in front of the server (nginx, Traefik) has a body limit
+    # of its own; raise it with this one.
+    max_upload_size: 209715200
   # The printer dialects this process mounts, keyed by a name you choose.
   # Leave the block out and the xBuddy dialect is mounted with its own
   # defaults, and its printers dial the API listener above.
@@ -269,22 +277,15 @@ core:
   # declaration it writes points at. Default config.d/modules beside this
   # file. Move it for the same reason as the overlay.
   modules: /data/modules
-  # Release folders the Extensions page offers. print-requests is mounted
-  # from ./print-requests by compose.yaml; the rest ship inside the image.
-  modules_local:
-    github.com/uf-cpe-design-lab/print-requests: /opt/local-modules/print-requests
-    github.com/prusa3d/materials: /opt/modules/materials
-    github.com/prusa3d/threemf: /opt/modules/threemf
-    github.com/prusa3d/server-slicing: /opt/modules/server-slicing
-    github.com/prusa3d/fleet-stats: /opt/modules/fleet-stats
-    github.com/prusa3d/easyprint: /opt/modules/easyprint
-    github.com/prusa3d/buddy3d-camera: /opt/modules/buddy3d-camera
-    github.com/prusa3d/buddy-debug-logs: /opt/modules/buddy-debug-logs
   # Built module releases this server offers on the Extensions page, each under
   # the module path it installs as. A release directory holds module.yaml, the
   # bundle under ui/ and, for a service module, its binary.
-  # modules_local:
-  #   github.com/prusa3d/fleet-stats: /srv/modules/fleet-stats
+  # print-requests is mounted from ./print-requests by compose.yaml; Materials
+  # and server-slicing ship inside the image.
+  modules_local:
+    github.com/uf-cpe-design-lab/print-requests: /opt/local-modules/print-requests
+    github.com/prusa3d/materials: /opt/modules/materials
+    github.com/prusa3d/server-slicing: /opt/modules/server-slicing
   # Whether the server may install modules and run the ones it installed.
   # Default true. False refuses every install, from the web app, the API and
   # `module add`, and starts no module the server installed. A module this

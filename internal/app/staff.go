@@ -64,6 +64,13 @@ func (s *Service) Decide(requestID, status, message, who string) (*store.Request
 
 		previous = request.Status
 		request.SetStatus(s.now(), who, status, message)
+
+		// Without a pickup step a request staff mark ready is done, as one
+		// whose last part printed is.
+		if status == store.StatusReady && !s.Settings().PickupStep {
+			request.SetStatus(s.now(), "system", store.StatusCompleted, "")
+		}
+
 		out = request
 
 		return nil

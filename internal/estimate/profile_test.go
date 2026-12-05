@@ -10,7 +10,7 @@ func TestParseProfile(t *testing.T) {
 bed_shape = 0x0,250x0,250x210,0x210
 layer_height = 0.2
 start_gcode = M17\nG28 ; home
-printer_settings_id = Lab MK4S
+printer_settings_id = Shop MK4S
 print_settings_id = 0.20mm SPEED
 filament_settings_id = "Prusament PLA"
 `
@@ -24,7 +24,7 @@ filament_settings_id = "Prusament PLA"
 		t.Fatalf("start_gcode %q", value)
 	}
 
-	if p.Summary() != "Lab MK4S · 0.20mm SPEED · Prusament PLA" {
+	if p.Summary() != "Shop MK4S · 0.20mm SPEED · Prusament PLA" {
 		t.Fatalf("summary %q", p.Summary())
 	}
 

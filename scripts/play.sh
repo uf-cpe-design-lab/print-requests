@@ -62,8 +62,8 @@ echo "    Request portal:  http://localhost:$PORTAL_PORT   use any @example.edu 
 echo "    No mail server is set, so the portal shows its links on the page."
 echo
 echo "    Try: submit a request on the portal, approve it under Print requests,"
-echo "    make a bed on the Beds tab, upload any .gcode, then press Start on the"
-echo "    Printer station. The simulated printer prints it and asks for a review."
+echo "    make a bed on the Beds tab, upload any .gcode, then send it to a"
+echo "    simulated printer from the Beds tab and mark the bed done when it ends."
 echo
 
 # 4. Run the demo with that configuration. Ctrl+C stops everything.

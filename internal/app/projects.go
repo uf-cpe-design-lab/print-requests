@@ -35,7 +35,7 @@ type ProjectResult struct {
 	Outside []string
 }
 
-// ProjectWriter writes a PrusaSlicer project of the parts with the lab's
+// ProjectWriter writes a PrusaSlicer project of the parts with the uploaded
 // profile. main wires it to the estimate package.
 type ProjectWriter func(objects []ProjectObject, profile []byte) (ProjectResult, error)
 

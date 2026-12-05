@@ -5,7 +5,7 @@ import type { FormField, Value } from './types';
 
 const empty = (value: Value | undefined): boolean =>
   value === undefined ||
-  value === '' ||
+  (typeof value === 'string' && value.trim() === '') ||
   value === false ||
   (Array.isArray(value) && value.length === 0);
 

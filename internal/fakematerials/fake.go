@@ -21,8 +21,8 @@ type Caller struct {
 	Spools []Spool
 }
 
-// Lab is a small stock of common materials.
-func Lab() *Caller {
+// Stock is a small stock of common materials.
+func Stock() *Caller {
 	return &Caller{Spools: []Spool{
 		{"Prusament", "PLA Galaxy Black", "PLA", "#26262eff"},
 		{"Prusament", "PLA Jet Black", "PLA", "#1c1c1cff"},

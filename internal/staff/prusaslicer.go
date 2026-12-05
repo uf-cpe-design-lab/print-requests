@@ -25,7 +25,7 @@ import (
 // for an upload, so the key needs the operate scope. The bed is the one the
 // file is named after, "bed-<id> …", as PrusaSlicer names the G-code of a bed
 // project the module wrote. Nothing starts printing: staff start beds on the
-// Printer station, so Upload and Print uploads only.
+// Beds tab, so Upload and Print uploads only.
 const (
 	pathPrusaVersion = "/prusaslicer/api/version"
 	pathPrusaStorage = "/prusaslicer/api/v1/storage"

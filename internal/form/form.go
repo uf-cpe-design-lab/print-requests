@@ -136,13 +136,13 @@ func Default(_ string) Spec {
 	return Spec{
 		Title: "Request a 3D print",
 		Intro: "Send us the models you want printed. We check every request, print it as soon as a printer is free and e-mail you along the way.",
-		Terms: "Requests are usually resolved within 5 business days. Estimates are automatic and may be revised. " +
-			"A delayed or refused request does not release you from your own project milestones.",
+		Terms: "Requests are usually printed within a few business days. Estimates are automatic and may be revised. " +
+			"Staff may decline a request, or ask for changes before printing it.",
 		Fields: []Field{
 			{ID: FieldTitle, Type: TypeText, Scope: ScopeRequest, Builtin: true, Label: "Project title",
 				Placeholder: "Camera mount", Help: "Left empty, the name of the first file is used.", MaxLength: 120},
-			{ID: "group", Type: TypeText, Scope: ScopeRequest, Label: "Course, team or project",
-				Placeholder: "ABC 1234, team 7", MaxLength: 100, Board: true},
+			{ID: "group", Type: TypeText, Scope: ScopeRequest, Label: "Team or project",
+				Placeholder: "Robotics team", MaxLength: 100, Board: true},
 			{ID: FieldNeededBy, Type: TypeDate, Scope: ScopeRequest, Builtin: true, Label: "Needed by",
 				Help: "Leave empty when there is no rush."},
 			{ID: FieldNotes, Type: TypeTextarea, Scope: ScopeRequest, Builtin: true, Label: "Comments",

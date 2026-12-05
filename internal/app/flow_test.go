@@ -96,7 +96,7 @@ func newHarness(t *testing.T, mutate func(*settings.Sent)) *harness {
 	t.Cleanup(cancel)
 
 	h.svc = &app.Service{
-		Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Fleet: h.fleet, Calls: fakematerials.Lab(),
+		Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Fleet: h.fleet, Calls: fakematerials.Stock(),
 		Log: t.Logf, PortalBase: func() string { return "http://portal.test" },
 	}
 

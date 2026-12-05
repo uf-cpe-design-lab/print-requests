@@ -261,7 +261,7 @@ func (p *Server) config(w http.ResponseWriter, r *http.Request) {
 	estimates, why := p.svc.EstimatesReady(r.Context())
 
 	write(w, http.StatusOK, map[string]any{
-		"service_name":        values.ServiceName,
+		"service_name":    values.ServiceName,
 		"contact":         values.Contact,
 		"form":            p.svc.Form(),
 		"materials":       catalog.Choices,

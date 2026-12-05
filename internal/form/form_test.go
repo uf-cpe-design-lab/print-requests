@@ -8,7 +8,7 @@ import (
 )
 
 func TestDefaultIsClean(t *testing.T) {
-	spec, err := Clean(Default("Lab"))
+	spec, err := Clean(Default("Print service"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestCleanRefuses(t *testing.T) {
 	}
 
 	for name, change := range cases {
-		spec := Default("Lab")
+		spec := Default("Print service")
 		change(&spec)
 
 		if _, err := Clean(spec); !errors.Is(err, ErrInvalid) {
@@ -48,7 +48,7 @@ func TestCleanRefuses(t *testing.T) {
 }
 
 func TestCleanKeepsBuiltinsFixed(t *testing.T) {
-	spec := Default("Lab")
+	spec := Default("Print service")
 	spec.Fields = spec.Fields[1:]  // drop the title question
 	spec.Fields[4].Type = TypeText // try to retype layer height
 	spec.Fields[4].Scope = ScopeRequest
@@ -70,7 +70,7 @@ func TestCleanKeepsBuiltinsFixed(t *testing.T) {
 }
 
 func TestCheckAnswers(t *testing.T) {
-	spec := Default("Lab")
+	spec := Default("Print service")
 	spec.Fields = append(spec.Fields,
 		Field{ID: "course", Type: TypeSelect, Scope: ScopeRequest, Label: "Course", Required: true,
 			Options: []Option{{"eel4924", "EEL4924C"}, {"eel4914", "EEL4914C"}}},

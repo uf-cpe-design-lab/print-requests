@@ -1065,7 +1065,7 @@
       "put": {
         "operationId": "prusalink-put",
         "summary": "G-code from PrusaSlicer 2.6 and later",
-        "description": "The body is the G-code. It lands on the bed its name names, bed-<id> \u2026, as PrusaSlicer names the output of a bed project. Nothing starts printing: staff start beds on the Printer station. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes operate_resource on the module's instance before this is called.",
+        "description": "The body is the G-code. It lands on the bed its name names, bed-<id> \u2026, as PrusaSlicer names the output of a bed project. Nothing starts printing: staff send beds to a printer from the Beds tab. PrusaSlicer sends an API credential of this server in X-Api-Key, which the host resolves to its person; the credential needs the operate scope. The host takes operate_resource on the module's instance before this is called.",
         "x-scope": "operate",
         "responses": {
           "201": {

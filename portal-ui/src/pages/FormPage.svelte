@@ -476,10 +476,10 @@
             <CalculatorIcon />
             {estimate && !estimateStale ? 'Calculate again' : 'Calculate estimate'}
           </Button>
-          {#if config.estimates && ready.length === 0}
-            <span class="text-sm text-muted-foreground">Add a model first.</span>
-          {:else if uploading}
+          {#if uploading}
             <span class="text-sm text-muted-foreground">Waiting for the uploads…</span>
+          {:else if config.estimates && ready.length === 0}
+            <span class="text-sm text-muted-foreground">Add a model first.</span>
           {/if}
         </div>
         {#if estimateError}

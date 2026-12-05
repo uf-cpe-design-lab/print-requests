@@ -13,7 +13,7 @@ import (
 )
 
 // defaultProfile is an approximate Original Prusa MK4S, 0.4 mm nozzle, PLA
-// baseline. It is used while the lab has uploaded no profile of its own, so
+// baseline. It is used while no profile has been uploaded, so
 // estimates still come out, if less exactly than with your own printer profiles.
 //
 //go:embed default_profile.ini
@@ -32,8 +32,8 @@ type Profile struct {
 
 // ParseProfile reads a configuration exported from PrusaSlicer with File →
 // Export → Export Config: "key = value" lines, "#" comments. It also reads
-// the "; key = value" form a 3MF or a G-code footer carries, so a lab may
-// upload either.
+// the "; key = value" form a 3MF or a G-code footer carries, so either may
+// be uploaded.
 func ParseProfile(data []byte) (Profile, error) {
 	p := Profile{values: map[string]string{}}
 	scanner := bufio.NewScanner(bytes.NewReader(data))

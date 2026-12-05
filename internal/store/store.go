@@ -1,7 +1,7 @@
 // Package store keeps the module's records in one JSON file in the module's
 // data directory, and the uploaded files beside it.
 //
-// A lab handles a few thousand requests a year, so the whole state fits in
+// A print service handles a few thousand requests a year, so the whole state fits in
 // memory. Every change is written to a temporary file and renamed over the
 // old one, so a crash leaves either the old state or the new one.
 package store
@@ -21,6 +21,7 @@ import (
 	"sync"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 const stateFile = "print-requests.json"
@@ -383,7 +384,12 @@ func SafeName(name string) string {
 			ext = ""
 		}
 
-		safe = safe[:100-len(ext)] + ext
+		cut := 100 - len(ext)
+		for cut > 0 && !utf8.RuneStart(safe[cut]) {
+			cut-- // never in the middle of a letter
+		}
+
+		safe = safe[:cut] + ext
 	}
 
 	return safe

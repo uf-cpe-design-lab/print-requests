@@ -12,7 +12,7 @@ import (
 // Sent is what the host sends on plugin.configure: every option of
 // module.yaml with the operator's value or its default.
 type Sent struct {
-	ServiceName             string   `json:"service_name"`
+	ServiceName         string   `json:"service_name"`
 	PortalURL           string   `json:"portal_url"`
 	AllowedDomains      []string `json:"allowed_domains"`
 	RequireConfirmation bool     `json:"require_confirmation"`
@@ -42,7 +42,7 @@ var ErrInvalid = errors.New("settings: the value is not accepted")
 // Defaults are the values before the host configured the module.
 func Defaults() Values {
 	return Values{Sent: Sent{
-		ServiceName:             "Print service",
+		ServiceName:         "Print service",
 		AllowedDomains:      nil,
 		RequireConfirmation: true,
 		PickupStep:          true,

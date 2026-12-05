@@ -1,6 +1,6 @@
 // Command print-requests is a Prusa Connect module: a public portal where
 // people ask for prints, a review board for staff, and beds that staff start
-// by hand from a printer station.
+// by hand from the Beds tab.
 //
 // Built on Prusa Connect by Prusa Research.
 package main

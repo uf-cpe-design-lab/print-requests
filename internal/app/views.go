@@ -172,7 +172,7 @@ type PublicBed struct {
 // PublicEntry is a timeline line as the requester reads it.
 type PublicEntry struct {
 	At     time.Time `json:"at"`
-	From   string    `json:"from"` // "you", "lab" or "system"
+	From   string    `json:"from"` // "you", "staff" or "system"
 	Kind   string    `json:"kind"`
 	Text   string    `json:"text"`
 	Status string    `json:"status,omitempty"`
@@ -272,7 +272,7 @@ func RequesterView(request *store.Request, camera bool, anyLabel string) PublicV
 			}
 		}
 
-		from := "lab"
+		from := "staff"
 		switch entry.Who {
 		case "requester":
 			from = "you"

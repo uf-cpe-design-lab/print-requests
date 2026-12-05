@@ -1,5 +1,5 @@
-# Prusa Connect beta.3 with the print-requests extension, for the lab server
-# or a 64-bit Raspberry Pi. Put this file, config.yaml and the built release
+# Prusa Connect beta.3 with the print-requests extension, for a server or a
+# 64-bit Raspberry Pi. Put this file, config.yaml and the built release
 # folder (print-requests/, from scripts/build.sh) in one folder, then:
 #
 #   docker compose up -d

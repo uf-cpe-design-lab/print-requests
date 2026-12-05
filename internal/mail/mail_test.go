@@ -7,8 +7,8 @@ import (
 )
 
 func TestARepliesCarriesTheThread(t *testing.T) {
-	from, _ := mail.ParseAddress("Lab <lab@example.edu>")
-	thread := ThreadID("abc", "Lab <lab@example.edu>")
+	from, _ := mail.ParseAddress("Print service <print@example.edu>")
+	thread := ThreadID("abc", "Print service <print@example.edu>")
 
 	if thread != "<request-abc@example.edu>" {
 		t.Fatalf("got %s", thread)

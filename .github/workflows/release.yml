@@ -1,0 +1,37 @@
+# Builds the release folder for every platform when a version tag is pushed,
+# and attaches the archive and its checksums to a GitHub release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@11.3.0
+      - name: Check that the tag matches module.yaml
+        run: |
+          version=$(sed -n 's/^version:[ ]*//p' module.yaml)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME, module.yaml $version"; exit 1; }
+      - name: Build, test and package
+        run: PLATFORMS="linux/arm64 linux/amd64 darwin/arm64" scripts/build.sh
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/^version:[ ]*//p' module.yaml)
+          cp release/print-requests/checksums.txt release/checksums.txt
+          gh release create "$GITHUB_REF_NAME" --title "Print requests $version" --generate-notes \
+            "release/print-requests-$version.tar.gz" release/checksums.txt

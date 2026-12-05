@@ -121,7 +121,7 @@
 
   {#if full}
     <p class="text-xs text-muted-foreground">
-      {limit === 1 ? 'Remove the material to choose another.' : `That is a first choice and ${limit - 1} backups, the most the lab takes.`}
+      {limit === 1 ? 'Remove the material to choose another.' : `That is a first choice and ${limit - 1} backups, the most this form takes.`}
     </p>
   {:else}
     <p class="text-xs text-muted-foreground">

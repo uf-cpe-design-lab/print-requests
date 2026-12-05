@@ -1,0 +1,34 @@
+# Builds and tests the extension against the published Prusa Connect release
+# it targets, on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g pnpm@11.3.0
+      - name: Build, test and package
+        run: PLATFORMS="linux/amd64" scripts/build.sh
+      - name: Type-check the staff pages and the portal
+        run: |
+          (cd ui && pnpm run check)
+          (cd portal-ui && pnpm run check)
+      - name: Vet and race-test the Go half
+        run: |
+          go vet ./...
+          go test -race ./...

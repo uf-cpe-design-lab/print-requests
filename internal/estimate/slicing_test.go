@@ -335,14 +335,14 @@ func TestEstimateTimesOutAndCancels(t *testing.T) {
 func TestEstimateUsesUploadedProfile(t *testing.T) {
 	fake := &fakeSlicing{}
 	e := New(Options{Calls: fake, Storage: "scratch", Poll: time.Millisecond,
-		Profile: func() []byte { return []byte("printer_settings_id = Lab XL\nbed_shape = 0x0,360x0,360x360,0x360\n") }})
+		Profile: func() []byte { return []byte("printer_settings_id = Shop XL\nbed_shape = 0x0,360x0,360x360,0x360\n") }})
 
 	got, err := e.Estimate(context.Background(), cubeInput(t, Keep()))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(got.Detail, "Lab XL") {
+	if !strings.Contains(got.Detail, "Shop XL") {
 		t.Fatalf("detail %q", got.Detail)
 	}
 

@@ -167,7 +167,7 @@ export interface PublicPart {
 
 export interface PublicEntry {
   at: string;
-  from: 'you' | 'lab' | 'system';
+  from: 'you' | 'staff' | 'system';
   kind: string;
   text: string;
   status?: string;

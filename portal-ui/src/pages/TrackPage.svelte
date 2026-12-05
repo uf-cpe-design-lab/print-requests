@@ -263,13 +263,13 @@
                 class={[
                   'max-w-[85%] rounded-lg px-3 py-2 text-sm whitespace-pre-line',
                   entry.kind === 'comment' && entry.from === 'you' && 'bg-primary text-primary-foreground',
-                  entry.kind === 'comment' && entry.from === 'lab' && 'bg-accent',
+                  entry.kind === 'comment' && entry.from === 'staff' && 'bg-accent',
                   entry.kind !== 'comment' && 'border border-dashed border-border text-muted-foreground',
                 ]}
               >
                 {entry.text}
               </div>
-              <span class="text-xs text-muted-foreground">{entry.from === 'you' ? 'You' : entry.from === 'lab' ? 'Staff' : 'Update'} · {dateTime(entry.at)}</span>
+              <span class="text-xs text-muted-foreground">{entry.from === 'you' ? 'You' : entry.from === 'staff' ? 'Staff' : 'Update'} · {dateTime(entry.at)}</span>
             </li>
           {/each}
         </ol>

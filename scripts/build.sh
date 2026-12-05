@@ -2,8 +2,9 @@
 # Builds the print-requests module into release/print-requests, the folder
 # Prusa Connect installs from.
 #
-#   scripts/build.sh                 # linux arm64 + amd64 (Pi, lab server, Docker) and this Mac
+#   scripts/build.sh                 # linux arm64 + amd64 (Pi, server, Docker) and this Mac
 #   PLATFORMS="linux/arm64" scripts/build.sh
+#   SKIP_TESTS=1 scripts/build.sh    # build without running the tests
 #
 # Needs: git, Go 1.26 or newer, Node 22 or newer. pnpm is installed when missing.
 #
@@ -62,17 +63,25 @@ say "Building the UI library and the client SDK (first run takes a minute)"
 (cd .core/packages/svelte && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
 
 say "Building the staff pages"
-(cd ui && pnpm install --silent && pnpm run build)
+(cd ui && pnpm install --frozen-lockfile --silent && pnpm run build)
 test -f ui/dist/ui/index.js || { echo "The bundle did not build"; exit 1; }
 
 say "Building the public portal"
 # A page of its own, built into internal/portal/static, which the Go binary embeds.
-(cd portal-ui && pnpm install --silent && pnpm run build > /dev/null)
+(cd portal-ui && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
 test -f internal/portal/static/index.html || { echo "The portal did not build"; exit 1; }
 
 # --- the Go half ----------------------------------------------------------------
-say "Testing the Go half"
-go test ./...
+if [ -n "${SKIP_TESTS:-}" ]; then
+	say "Skipping the tests (SKIP_TESTS is set)"
+else
+	say "Testing the staff pages and the portal"
+	(cd ui && pnpm run --if-present test)
+	(cd portal-ui && pnpm run --if-present test)
+
+	say "Testing the Go half"
+	go test ./...
+fi
 
 rm -rf "$RELEASE"
 mkdir -p "$RELEASE"
@@ -98,12 +107,16 @@ if command -v sha256sum > /dev/null 2>&1; then SHA="sha256sum"; else SHA="shasum
 	done > checksums.txt
 )
 
-say "Done: $RELEASE"
+VERSION=$(sed -n "s/^version:[ ]*//p" module.yaml)
+ARCHIVE=release/$NAME-$VERSION.tar.gz
+tar -C release -czf "$ARCHIVE" "$NAME"
+
+say "Done: $RELEASE and $ARCHIVE"
 ls -la "$RELEASE"
 cat << EOF
 
 Next:
-  * Docker (lab server or Pi):  see deploy/README.md
+  * Docker (server or Pi):  see deploy/README.md
   * Or straight into a server you run with the binary:
       prusa-connect module add github.com/uf-cpe-design-lab/print-requests@$(sed -n 's/^version:[ ]*//p' module.yaml) \\
         -config <your config.yaml> -from $RELEASE -approve -approve-listen

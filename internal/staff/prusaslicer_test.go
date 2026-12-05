@@ -44,7 +44,7 @@ func start(t *testing.T) (http.Handler, *app.Service, string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
-	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Log: t.Logf, Calls: fakematerials.Lab()}
+	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Log: t.Logf, Calls: fakematerials.Stock()}
 
 	model := filepath.Join(dir, "tmp", "a.stl")
 	if err = os.WriteFile(model, []byte("solid a"), 0o600); err != nil {
@@ -123,7 +123,7 @@ func TestPrusaSlicerUploadsLandOnTheBed(t *testing.T) {
 	h, svc, bedID := start(t)
 	gcode := []byte("; printing object #0001 a id:0 copy 0\n; estimated printing time (normal mode) = 1h 2m\n")
 
-	// Upload and Print uploads only: staff start beds on the station.
+	// Upload and Print uploads only: staff send beds from the Beds tab.
 	rec, _ := call(t, h, http.MethodPut, "/prusaslicer/api/v1/files/local/"+url.PathEscape("bed-"+bedID+" Plate_0.4n.gcode"),
 		"application/octet-stream", gcode, map[string]string{"Print-After-Upload": "?1"})
 	if rec.Code != http.StatusCreated {

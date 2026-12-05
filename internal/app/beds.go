@@ -681,7 +681,9 @@ func (s *Service) ReviewBed(bedID string, review Review, who string) (*store.Bed
 
 		for _, id := range order {
 			request, err := st.Request(id)
-			if err != nil || request.Status == store.StatusReady {
+			// A request that just became ready, or completed without a pickup
+			// step, gets the ready mail instead.
+			if err != nil || request.Status == store.StatusReady || request.Status == store.StatusCompleted {
 				continue
 			}
 

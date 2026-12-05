@@ -23,7 +23,7 @@ type Message struct {
 	To      []string
 	Subject string
 	Body    string
-	// ID is this message's Message-ID, such as <pr-abc@lab.example>. Empty
+	// ID is this message's Message-ID, such as <pr-abc@print.example>. Empty
 	// makes one up.
 	ID string
 	// Thread is the Message-ID this message answers, so a mail program

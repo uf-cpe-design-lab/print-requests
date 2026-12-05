@@ -42,7 +42,7 @@ func start(t *testing.T) (*httptest.Server, *app.Service) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
-	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Log: t.Logf, Calls: fakematerials.Lab()}
+	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, t.Logf), Settings: live.Get, Log: t.Logf, Calls: fakematerials.Stock()}
 	server := httptest.NewServer(portal.New(svc).Handler())
 	t.Cleanup(server.Close)
 

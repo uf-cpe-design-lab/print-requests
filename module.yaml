@@ -14,7 +14,7 @@ contract_major: 1
 openapi: openapi.json
 
 require:
-  core: ">=0.1.0-beta.2"
+  core: ">=0.1.0-beta.3"
   core-device.list: "*"
   core-device.get: "*"
   core-device.jobs: "*"
