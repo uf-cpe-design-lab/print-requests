@@ -145,7 +145,7 @@ Connect lists what it asks for before you approve it.
 unpack it, and install the folder:
 
 ```bash
-prusa-connect module add github.com/uf-cpe-design-lab/print-requests@0.1.0 \
+prusa-connect module add github.com/uf-cpe-design-lab/print-requests@0.1.1 \
   -config <your config.yaml> -from ./print-requests
 ```
 

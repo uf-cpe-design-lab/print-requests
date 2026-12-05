@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1
+
+- Sending a bed checks the printer's model on the server too: G-code sliced
+  for another printer model is refused unless staff confirm the warning.
+- The request page loads in about half the bytes, and each of its pages
+  loads on its own.
+- The Beds tab has New bed on the tab line and the cameras switch on the
+  Printing column.
+
 ## 0.1.0
 
 The first release, for Prusa Connect v0.1.0-beta.3.

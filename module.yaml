@@ -8,7 +8,7 @@ title: Print requests
 summary: A public request form with tracking links and e-mail sign-in, a review board, and beds that staff slice in PrusaSlicer and send to a printer by hand.
 codeowner: UF CpE Design Lab
 kind: sink
-version: 0.1.0
+version: 0.1.1
 license: AGPL-3.0-only
 contract_major: 1
 openapi: openapi.json
