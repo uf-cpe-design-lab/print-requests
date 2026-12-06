@@ -229,6 +229,7 @@ func (m *module) status() map[string]any {
 		"portal_url":      values.PortalURL,
 		"portal_error":    m.portalErr,
 		"mail":            values.MailEnabled(),
+		"sign_in":         values.LinkMail(),
 		"mail_error":      mailError,
 		"confirming":      values.Confirming(),
 		"allowed_domains": values.AllowedDomains,

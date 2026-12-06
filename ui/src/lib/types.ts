@@ -299,6 +299,8 @@ export interface Status {
   portal_url: string;
   portal_error: string;
   mail: boolean;
+  /** Whether e-mail sign-in and mailed links are on: a mail server and portal_url. */
+  sign_in: boolean;
   mail_error: string;
   confirming: boolean;
   allowed_domains: string[];

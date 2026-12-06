@@ -139,6 +139,7 @@ export const status = (over: Partial<Status> = {}): Status => ({
   portal_url: 'https://print.example.edu',
   portal_error: '',
   mail: true,
+  sign_in: true,
   mail_error: '',
   confirming: true,
   allowed_domains: ['example.edu'],
