@@ -58,9 +58,24 @@ fi
 echo "prusa-connect at $(git -C .core describe --tags --always 2> /dev/null || echo unknown), version $(cat .core/VERSION)"
 
 # --- the browser half --------------------------------------------------------
+# A package is rebuilt only when its dist is missing or something it is built
+# from is newer than it; FORCE_LIBS=1 rebuilds both. This takes the build from
+# about 12 seconds to none when prusa-connect has not changed.
+stale() {
+	[ -n "${FORCE_LIBS:-}" ] && return 0
+	[ -d "$1/dist" ] || return 1
+	[ -n "$(find "$1/src" "$1/package.json" "$1/pnpm-lock.yaml" "$1/scripts" "$1/locales" -newer "$1/dist" -type f 2> /dev/null | head -1)" ]
+}
+
 say "Building the UI library and the client SDK (first run takes a minute)"
-(cd .core/packages/typescript && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
-(cd .core/packages/svelte && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
+for pkg in typescript svelte; do
+	dir=.core/packages/$pkg
+	if [ ! -d "$dir/dist" ] || stale "$dir"; then
+		(cd "$dir" && pnpm install --frozen-lockfile --silent && pnpm run build > /dev/null)
+	else
+		echo "$pkg is up to date (FORCE_LIBS=1 rebuilds it)"
+	fi
+done
 
 say "Building the staff pages"
 (cd ui && pnpm install --frozen-lockfile --silent && pnpm run build)

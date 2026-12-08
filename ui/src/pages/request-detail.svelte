@@ -143,9 +143,7 @@
   const openFile = async (fileId = '') => {
     try {
       const { url } = await api.download(id, fileId);
-      // Review note: url is a one-time download link the module's server made on
-      // the operator's portal_url, declared under egress in module.yaml
-      // (from: ui). Staff open it in a new tab to download the request's files.
+      // url is a download link on the portal_url address, valid for 15 minutes.
       window.open(url, '_blank', 'noopener');
     } catch (error) {
       problem = problemOf(error);

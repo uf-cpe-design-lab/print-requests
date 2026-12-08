@@ -397,3 +397,31 @@ func TestModelsHaveA3DPreview(t *testing.T) {
 		t.Fatalf("a stranger's look answered %d", status)
 	}
 }
+
+// The browser names an upload in a header, so its address never depends on the
+// file; the query still works.
+func TestADraftIsNamedByHeaderOrQuery(t *testing.T) {
+	e := newEnv(t)
+
+	put := func(path string, header map[string]string) app.Draft {
+		header["Content-Type"] = "application/octet-stream"
+		response, raw := e.do(e.client(), http.MethodPut, path, []byte("solid part"), header)
+
+		if response.StatusCode != http.StatusCreated {
+			t.Fatalf("PUT %s answered %d: %s", path, response.StatusCode, raw)
+		}
+
+		var kept app.Draft
+		_ = json.Unmarshal(raw, &kept)
+
+		return kept
+	}
+
+	if kept := put("/api/drafts", map[string]string{"X-File-Name": "my%20part%20%231.stl"}); kept.Name != "my part #1.stl" {
+		t.Errorf("a name in the header became %q", kept.Name)
+	}
+
+	if kept := put("/api/drafts?name=query.stl", map[string]string{"X-File-Name": "header.stl"}); kept.Name != "query.stl" {
+		t.Errorf("the query lost to the header: %q", kept.Name)
+	}
+}

@@ -133,8 +133,8 @@
         </CardHeader>
         <CardContent>
           <dl class="flex flex-col divide-y divide-border">
-            {@render row('Request portal', status.portal_url ? '' : 'Set portal_url to the address requesters use, so e-mailed links point there.', portalValue)}
-            {@render row('E-mail', status.mail_error || (status.mail ? '' : 'Without a mail server the portal shows links on the page and nobody is told about changes. Set smtp_host and smtp_from.'), mailValue)}
+            {@render row('Request portal', status.portal_url ? '' : 'Set portal_url to the address requesters use. Every e-mailed link and every download link is built from it, so without it no sign-in or tracking mail is sent and staff cannot download files.', portalValue)}
+            {@render row('E-mail', status.mail_error || (!status.mail ? 'Without a mail server nobody is told about changes and requesters cannot sign in; they use their tracking links. Set smtp_host and smtp_from.' : !status.sign_in ? 'The mail server is set, but with no portal_url no link is mailed and nobody can sign in. Set portal_url.' : ''), mailValue)}
             {@render row('Allowed e-mail domains', '', domainsValue)}
             {@render row('New requests wait for e-mail confirmation', '', confirmValue)}
             {@render row(

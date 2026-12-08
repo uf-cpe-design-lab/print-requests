@@ -108,12 +108,16 @@ describe('upload', () => {
 
   const file = new File(['solid part'], 'my part #1.stl');
 
-  it('PUTs the file itself as a draft, named in the query', async () => {
+  it('PUTs the file itself as a draft, named in a header', async () => {
     const job = upload(file, () => {});
     const xhr = FakeXHR.all[0]!;
     expect(xhr.method).toBe('PUT');
-    expect(xhr.url).toBe('/api/drafts?name=my%20part%20%231.stl');
-    expect(xhr.headers).toEqual({ 'X-Portal': '1', 'Content-Type': 'application/octet-stream' });
+    expect(xhr.url).toBe('/api/drafts');
+    expect(xhr.headers).toEqual({
+      'X-File-Name': 'my%20part%20%231.stl',
+      'X-Portal': '1',
+      'Content-Type': 'application/octet-stream',
+    });
     expect(xhr.sent).toBe(file);
     xhr.respond(201, { id: 'd1', name: 'my part #1.stl', size: 10, sha256: 'abc' });
     await expect(job.done).resolves.toEqual({ id: 'd1', name: 'my part #1.stl', size: 10, sha256: 'abc' });

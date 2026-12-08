@@ -16,6 +16,7 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -268,8 +269,8 @@ func (p *Server) config(w http.ResponseWriter, r *http.Request) {
 }
 
 // draft keeps one model the form uploads as soon as it is picked. The body
-// is the file itself and the name is in the query, so the browser can show
-// the upload's progress.
+// is the file itself, so the browser can show the upload's progress. Its name
+// is in the X-File-Name header, percent-encoded, or in the name query.
 func (p *Server) draft(w http.ResponseWriter, r *http.Request) {
 	if !p.limits.allow("draft:"+clientIP(r), 120, time.Hour) {
 		problem(w, http.StatusTooManyRequests, "too many uploads from this network. Try again later")
@@ -280,7 +281,7 @@ func (p *Server) draft(w http.ResponseWriter, r *http.Request) {
 	limit := int64(p.svc.Settings().MaxUploadMiB) << 20
 	r.Body = http.MaxBytesReader(w, r.Body, limit+1)
 
-	kept, err := p.svc.KeepDraft(r.URL.Query().Get("name"), r.Body, limit)
+	kept, err := p.svc.KeepDraft(draftName(r), r.Body, limit)
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
@@ -295,6 +296,20 @@ func (p *Server) draft(w http.ResponseWriter, r *http.Request) {
 	}
 
 	write(w, http.StatusCreated, kept)
+}
+
+// draftName answers the name an upload gives its file.
+func draftName(r *http.Request) string {
+	if name := r.URL.Query().Get("name"); name != "" {
+		return name
+	}
+
+	name, err := url.PathUnescape(r.Header.Get("X-File-Name"))
+	if err != nil {
+		return ""
+	}
+
+	return name
 }
 
 func (p *Server) dropDraft(w http.ResponseWriter, r *http.Request) {

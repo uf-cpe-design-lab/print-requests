@@ -63,7 +63,7 @@ describe('SetupTab', () => {
       await show({ portal_url: '', portal_port: 8090 });
 
       expect(within(row('Request portal')).getByRole('link')).toHaveAttribute('href', `http://${location.hostname}:8090`);
-      expect(note('Request portal')).toBe('Set portal_url to the address requesters use, so e-mailed links point there.');
+      expect(note('Request portal')).toBe('Set portal_url to the address requesters use. Every e-mailed link and every download link is built from it, so without it no sign-in or tracking mail is sent and staff cannot download files.');
     });
 
     it('says why the portal is not running', async () => {
@@ -74,11 +74,16 @@ describe('SetupTab', () => {
     });
 
     it.each([
-      [{ mail: true, mail_error: '' }, 'On', ''],
+      [{ mail: true, sign_in: true, mail_error: '' }, 'On', ''],
       [
-        { mail: false, mail_error: '' },
+        { mail: false, sign_in: false, mail_error: '' },
         'Off',
-        'Without a mail server the portal shows links on the page and nobody is told about changes. Set smtp_host and smtp_from.',
+        'Without a mail server nobody is told about changes and requesters cannot sign in; they use their tracking links. Set smtp_host and smtp_from.',
+      ],
+      [
+        { mail: true, sign_in: false, mail_error: '' },
+        'On',
+        'The mail server is set, but with no portal_url no link is mailed and nobody can sign in. Set portal_url.',
       ],
       [{ mail: true, mail_error: 'SMTP refused the login.' }, 'Failing', 'SMTP refused the login.'],
     ])('draws e-mail %j as %s', async (over, badge, text) => {

@@ -8,7 +8,7 @@ title: Print requests
 summary: A public request form with tracking links and e-mail sign-in, a review board, and beds that staff slice in PrusaSlicer and send to a printer by hand.
 codeowner: UF CpE Design Lab
 kind: sink
-version: 0.1.2
+version: 0.1.3
 license: AGPL-3.0-only
 contract_major: 1
 openapi: openapi.json
@@ -73,15 +73,11 @@ permissions:
   - read_storage
   - write_storage
 
-# Review note on the browser findings: the staff pages open one-time download
-# links in a new tab, and those links are on portal_url, declared first below.
-# The portal page's own fetch and upload calls only use paths of the portal
-# that served it ("/api/..."), so they reach no other host and need no entry.
 egress:
   - option: portal_url
     from: ui
     why: Staff open the portal's download links, such as a request's files or a bed's project, in a new tab.
-    sends: Nothing beyond the one-time download link in the address.
+    sends: Nothing beyond the download link, which works for 15 minutes.
 
   - option: smtp_host
     ports: [25, 465, 587]
@@ -102,7 +98,7 @@ options:
   - key: portal_url
     type: string
     default: ""
-    summary: The public address of the portal, such as https://print.example.edu. Every link in an e-mail is built from it. Without it no sign-in or tracking mail is sent and requests are not held for e-mail confirmation.
+    summary: The public address of the portal, such as https://print.example.edu. Every link in an e-mail and every download link is built from it. Without it no sign-in or tracking mail is sent, requests are not held for e-mail confirmation and staff cannot download files.
   - key: allowed_domains
     type: list
     default: '[]'

@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prusa3d/prusa-connect/sdk/routesapi"
+
 	"github.com/uf-cpe-design-lab/print-requests/internal/app"
 	"github.com/uf-cpe-design-lab/print-requests/internal/fakematerials"
 	"github.com/uf-cpe-design-lab/print-requests/internal/mail"
@@ -33,7 +35,7 @@ func start(t *testing.T) (http.Handler, *app.Service, string) {
 		t.Fatal(err)
 	}
 
-	values, err := settings.Read(settings.Sent{ServiceName: "Test", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587})
+	values, err := settings.Read(settings.Sent{ServiceName: "Test", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587, PortalURL: "http://portal.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,12 +93,26 @@ func call(t *testing.T, h http.Handler, method, path, contentType string, body [
 	}
 
 	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
+	h.ServeHTTP(rec, signedIn(t, req, "user:slicer"))
 
 	var answer map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &answer)
 
 	return rec, answer
+}
+
+// signedIn answers the request with the principal the host would have put in
+// it for a signed-in person. routesapi keeps the way it does that to itself, so
+// the context comes from a request the SDK built.
+func signedIn(t *testing.T, req *http.Request, principal string) *http.Request {
+	t.Helper()
+
+	held, err := routesapi.Request{Method: http.MethodGet, Path: "/", Principal: principal}.HTTP(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return req.WithContext(held.Context())
 }
 
 func TestPrusaSlicerFindsThePrinter(t *testing.T) {

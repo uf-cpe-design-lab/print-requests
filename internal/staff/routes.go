@@ -1,6 +1,7 @@
 // Package staff serves the module's routes under its Connect mount. Only
 // people the server signed in reach them: the host takes view_resource on the
-// instance before a GET and operate_resource before anything else.
+// instance before a GET and operate_resource before anything else, and every
+// route here also refuses a request that carries no principal from the host.
 package staff
 
 import (
@@ -69,7 +70,23 @@ func New(svc *app.Service, status Status) http.Handler {
 		problem(w, http.StatusNotFound, "print-requests/NOT_FOUND", "no route "+r.Method+" "+r.URL.Path)
 	})
 
-	return mux
+	return authorized(mux)
+}
+
+// authorized refuses every request the host did not authorize. The host puts
+// the principal it checked into the request, and routesapi.PrincipalOf is empty
+// for anything that reached this handler another way. It wraps all the routes,
+// so a route added later is covered without remembering to check.
+func authorized(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if routesapi.PrincipalOf(r) == "" {
+			problem(w, http.StatusUnauthorized, "print-requests/UNAUTHENTICATED", "this route is for people signed in to Prusa Connect")
+
+			return
+		}
+
+		next.ServeHTTP(w, r)
+	})
 }
 
 type handlers struct {
@@ -77,13 +94,9 @@ type handlers struct {
 	status Status
 }
 
-func who(r *http.Request) string {
-	if principal := routesapi.PrincipalOf(r); principal != "" {
-		return principal
-	}
-
-	return "staff"
-}
+// who names the person a route acts for, for the history it writes. The
+// wrapper in New has already refused a request without one.
+func who(r *http.Request) string { return routesapi.PrincipalOf(r) }
 
 func read(r *http.Request, into any) error {
 	raw, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))

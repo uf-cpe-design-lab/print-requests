@@ -45,16 +45,13 @@ never need an account in Connect.
 - **A conversation and a camera.** Requesters write to staff on the tracking
   page, and see a snapshot of the printer while one of their parts prints.
 
-<table>
-  <tr>
-    <td><img src="docs/images/portal-models.png" alt="Uploaded models with 3D previews and per-part estimates"></td>
-    <td><img src="docs/images/portal-materials.png" alt="Choosing materials from the spools in stock"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/portal-estimate.png" alt="The estimate and the terms"></td>
-    <td><img src="docs/images/tracking.png" alt="A requester's tracking page"></td>
-  </tr>
-</table>
+![The request form: who you are, the project, and the models](docs/images/portal-form.png)
+
+![Uploaded models with 3D previews, and materials from the spools in stock](docs/images/portal-models.png)
+
+![Print settings, the estimate and the terms](docs/images/portal-estimate.png)
+
+![A requester's tracking page with its parts and estimates](docs/images/tracking.png)
 
 ### A Print requests page in Connect
 
@@ -86,8 +83,6 @@ Printing → To review → Done*.
 - **Review** a finished bed by ticking the parts that failed, on the list or on
   the plate. They go back to waiting; the rest are marked printed, and their
   requesters are told.
-
-<p align="center"><img src="docs/images/review.png" width="300" alt="Reviewing a bed on its plate"></p>
 
 **Form.** A visual builder for the request page: add, reorder and edit
 questions, choose their type and whether they are asked per request or per
@@ -209,7 +204,7 @@ Settings → Extensions → Print requests → Settings, in Connect.
 | Setting | What it does |
 | --- | --- |
 | `service_name` | The name the request page and the e-mails show. Default "Print service". |
-| `portal_url` | The public address of the request page. Every e-mailed link is built from it, never from a request's Host header. Without it no sign-in or tracking mail is sent. |
+| `portal_url` | The public address of the request page. Every e-mailed link and every download link is built from it, never from a request's Host header. Without it no sign-in or tracking mail is sent and staff cannot download files. |
 | `allowed_domains` | E-mail domains that may submit and sign in. `example.edu` also allows `cs.example.edu`. Empty allows all. |
 | `require_confirmation` | A request reaches staff only after its requester opens the e-mailed link. Needs a mail server and `portal_url`. |
 | `pickup_step` | Printed requests wait as "ready for pickup" until staff mark them picked up. Off, they complete at once. |
@@ -238,6 +233,42 @@ go run ./cmd/portal-preview -seed  # the request page alone, with sample data
 The Connect SDK and component library are not on a package registry yet, so
 `scripts/build.sh` fetches Prusa Connect at `PRUSA_CONNECT_REF` (default
 `v0.1.0-beta.3`) into `.core`.
+
+### Starting the demo quickly
+
+`scripts/play.sh` builds this extension, installs it into a local Connect and
+starts it with three simulated printers. Connect itself, its web app and the
+example modules and extensions that ship with it do not depend on this
+extension, so they are built once and reused. The first start takes a few
+minutes. After that a start takes about 8 seconds with `SKIP_TESTS=1`, and the
+length of the tests more without it.
+
+| Flag | What it does |
+| --- | --- |
+| `--fresh` | Forgets the play data (requests, settings, the demo account) first. Connect is not rebuilt. |
+| `--rebuild` | Builds Connect, its web app and the example modules again, even when nothing changed. |
+
+The built demo is kept in `.core/bin`, and `.core/bin/demo.rev` records the
+Prusa Connect commit it was built from. When `.core` moves to another commit
+the next start rebuilds it by itself. Edit files inside `.core` without
+committing and nothing notices, so pass `--rebuild` then.
+
+Environment variables, set in front of the command:
+
+| Variable | What it does |
+| --- | --- |
+| `SKIP_TESTS=1` | Skips the staff-page, portal and Go tests that `scripts/build.sh` runs. `scripts/play.sh` runs them too unless you set this, which is most of the wait of a start that does not need them. |
+| `FORCE_LIBS=1` | Rebuilds the UI library and the client SDK. `scripts/build.sh` skips each one while its dist is newer than everything it is built from. |
+| `CONNECT_PORT`, `PORTAL_PORT` | The ports of Connect (default 18080) and the request page (default 8090). |
+| `PRUSA_CONNECT_REF` | The Prusa Connect release `scripts/build.sh` fetches into `.core`. |
+| `PLATFORMS` | The platforms `scripts/build.sh` builds for, such as `linux/arm64`. `scripts/play.sh` builds for this computer only. |
+
+```bash
+SKIP_TESTS=1 scripts/play.sh            # the usual quick start
+scripts/play.sh --fresh                 # from an empty demo
+scripts/play.sh --rebuild               # after changing .core
+CONNECT_PORT=18081 PORTAL_PORT=8091 scripts/play.sh
+```
 
 ```bash
 go test ./...                    # the Go half

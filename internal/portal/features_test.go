@@ -149,7 +149,7 @@ func newEnv(t *testing.T, options ...option) *env {
 
 	sent := settings.Sent{
 		ServiceName: "Test service", AllowedDomains: []string{"example.edu"}, RequireConfirmation: true, PickupStep: true,
-		MaxUploadMiB: 1, MaxFiles: 3, SMTPPort: 587, Contact: "prints@example.edu",
+		MaxUploadMiB: 1, MaxFiles: 3, SMTPPort: 587, Contact: "prints@example.edu", PortalURL: "http://portal.test",
 	}
 
 	live := &settings.Live{}

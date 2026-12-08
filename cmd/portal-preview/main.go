@@ -48,7 +48,7 @@ func main() {
 	values, _ := settings.Read(settings.Sent{
 		ServiceName: "Example Makerspace", AllowedDomains: []string{"example.edu"}, RequireConfirmation: true,
 		MaxUploadMiB: 100, MaxFiles: 10,
-		Contact: "Questions: print@example.edu",
+		Contact: "Questions: print@example.edu", PortalURL: fmt.Sprintf("http://localhost:%d", *port),
 	})
 
 	live := &settings.Live{}
@@ -58,8 +58,7 @@ func main() {
 	defer stop()
 
 	logf := func(format string, args ...any) { fmt.Fprintf(os.Stderr, format, args...) }
-	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, logf), Settings: live.Get, Log: logf, Calls: fakematerials.Stock(),
-		PortalBase: func() string { return fmt.Sprintf("http://localhost:%d", *port) }}
+	svc := &app.Service{Store: st, Mail: mail.New(ctx, live.Get, logf), Settings: live.Get, Log: logf, Calls: fakematerials.Stock()}
 
 	if *seed {
 		for _, link := range seedRequests(svc, *dir) {

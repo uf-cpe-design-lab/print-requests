@@ -289,9 +289,14 @@ func (s *Service) ProjectLink(bedID string) (string, error) {
 }
 
 func (s *Service) projectLink(bedID string) (string, error) {
+	base, err := s.downloadBase()
+	if err != nil {
+		return "", err
+	}
+
 	secret, hash := store.Secret()
 
-	err := s.Store.Update(func(st *store.State) error {
+	err = s.Store.Update(func(st *store.State) error {
 		bed, err := st.Bed(bedID)
 		if err != nil {
 			return err
@@ -306,7 +311,7 @@ func (s *Service) projectLink(bedID string) (string, error) {
 		return nil
 	})
 
-	return s.staffBase() + "/dl/" + secret, err
+	return base + "/dl/" + secret, err
 }
 
 // BedOfUpload answers the bed a file from PrusaSlicer is named after, which

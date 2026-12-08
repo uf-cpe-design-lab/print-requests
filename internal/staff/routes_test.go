@@ -132,7 +132,7 @@ func newRig(t *testing.T, change func(*app.Service)) *rig {
 		t.Fatal(err)
 	}
 
-	values, err := settings.Read(settings.Sent{ServiceName: "Test service", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587, PickupStep: true})
+	values, err := settings.Read(settings.Sent{ServiceName: "Test service", MaxUploadMiB: 10, MaxFiles: 5, SMTPPort: 587, PickupStep: true, PortalURL: "http://portal.test"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,20 @@ func newRig(t *testing.T, change func(*app.Service)) *rig {
 }
 
 // send serves one request as the host passes it on.
+// send runs a request the way the host does, for a signed-in person unless the
+// request names another principal.
 func (r *rig) send(request routesapi.Request) (*httptest.ResponseRecorder, map[string]any) {
+	r.t.Helper()
+
+	if request.Principal == "" {
+		request.Principal = "user:tester"
+	}
+
+	return r.dispatch(request)
+}
+
+// dispatch runs a request exactly as given, with no principal when it names none.
+func (r *rig) dispatch(request routesapi.Request) (*httptest.ResponseRecorder, map[string]any) {
 	r.t.Helper()
 
 	inner, err := request.HTTP(context.Background())
@@ -380,9 +393,9 @@ func TestCommentsAssignEstimateAndDownload(t *testing.T) {
 		t.Errorf("a public comment answered %d %v", code, last)
 	}
 
-	code, answer = r.as("", http.MethodPost, path+"/comments", map[string]any{"text": "Check the walls"})
-	if last := lastEntry(answer); code != http.StatusOK || last["kind"] != store.EntryNote || last["who"] != "staff" {
-		t.Errorf("a private comment without a principal answered %d %v", code, last)
+	code, answer = r.as("user:planner", http.MethodPost, path+"/comments", map[string]any{"text": "Check the walls"})
+	if last := lastEntry(answer); code != http.StatusOK || last["kind"] != store.EntryNote || last["who"] != "user:planner" {
+		t.Errorf("a private comment answered %d %v", code, last)
 	}
 
 	for _, body := range []any{map[string]any{"text": " "}, "{"} {
@@ -1153,7 +1166,7 @@ func TestProfileRoutes(t *testing.T) {
 	// Bodies past the host's limit are refused before the module reads them.
 	large := httptest.NewRequest(http.MethodPut, "/profile?name=big.ini", bytes.NewReader(bytes.Repeat([]byte("x"), 1<<20+1)))
 	rec := httptest.NewRecorder()
-	r.handler.ServeHTTP(rec, large)
+	r.handler.ServeHTTP(rec, signedIn(t, large, "user:tester"))
 
 	if rec.Code != http.StatusRequestEntityTooLarge || problemCode(t, rec) != "print-requests/TOO_LARGE" {
 		t.Errorf("a profile over 1 MiB answered %d", rec.Code)
@@ -1262,5 +1275,48 @@ func TestPrusaSlicerRefusals(t *testing.T) {
 	rec, answer = r.send(routesapi.Request{Method: http.MethodPut, Path: "/prusaslicer/api/v1/files/local/" + name, Body: []byte(labelled)})
 	if rec.Code != http.StatusConflict || answer["title"] != "Conflict" {
 		t.Errorf("an upload for a printing bed answered %d %v", rec.Code, answer)
+	}
+}
+
+// Every route refuses a request the host did not authorize, whatever it is:
+// the wrapper in New covers them all, the unknown ones included.
+func TestEveryRouteRefusesARequestWithoutAPrincipal(t *testing.T) {
+	r := newRig(t, nil)
+
+	for _, route := range []struct{ method, path string }{
+		{http.MethodGet, "/status"},
+		{http.MethodGet, "/requests"},
+		{http.MethodGet, "/requests/r1"},
+		{http.MethodPost, "/requests/r1/decision"},
+		{http.MethodPost, "/requests/r1/comments"},
+		{http.MethodPatch, "/requests/r1/parts"},
+		{http.MethodPost, "/requests/r1/estimate"},
+		{http.MethodPost, "/requests/r1/assign"},
+		{http.MethodPost, "/requests/r1/download"},
+		{http.MethodPut, "/requests/r1/files"},
+		{http.MethodGet, "/beds"},
+		{http.MethodPost, "/beds"},
+		{http.MethodPut, "/beds/b1/gcode"},
+		{http.MethodPost, "/beds/b1/start"},
+		{http.MethodPost, "/beds/b1/review"},
+		{http.MethodPost, "/beds/b1/finish"},
+		{http.MethodPost, "/beds/b1/parts/r1/p1/drop"},
+		{http.MethodGet, "/materials"},
+		{http.MethodPut, "/form"},
+		{http.MethodPut, "/profile"},
+		{http.MethodDelete, "/profile"},
+		{http.MethodGet, "/prusaslicer/api/version"},
+		{http.MethodPut, "/prusaslicer/api/v1/files/local/bed-x.gcode"},
+		{http.MethodGet, "/nowhere"},
+	} {
+		rec, _ := r.dispatch(routesapi.Request{Method: route.method, Path: route.path})
+		if rec.Code != http.StatusUnauthorized || problemCode(t, rec) != "print-requests/UNAUTHENTICATED" {
+			t.Errorf("%s %s without a principal answered %d", route.method, route.path, rec.Code)
+		}
+	}
+
+	// And nothing was changed by them.
+	if got := r.svc.Summaries(); len(got) != 0 {
+		t.Errorf("a refused request left %d requests", len(got))
 	}
 }
