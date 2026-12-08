@@ -171,7 +171,6 @@ func TestLinksComeFromTheOperatorsAddressAlone(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			h := newHarness(t, func(s *settings.Sent) { s.PortalURL = c.portalURL })
-			h.svc.PortalBase = func() string { return "http://fallback.test" }
 
 			done, err := h.svc.Submit(app.Submission{Name: "Alice Example", Email: "alice@example.edu", Accepted: true,
 				Files: []app.Upload{h.upload("a.stl", "x")}})
@@ -189,7 +188,9 @@ func TestLinksComeFromTheOperatorsAddressAlone(t *testing.T) {
 func TestSigningInNeedsMailAndAPortalAddress(t *testing.T) {
 	for name, mutate := range map[string]func(*settings.Sent){
 		"no mail server": func(s *settings.Sent) {},
-		"no portal_url":  func(s *settings.Sent) { s.SMTPHost, s.SMTPFrom, s.PortalURL = "mail.example.edu", "prints@example.edu", "" },
+		"no portal_url": func(s *settings.Sent) {
+			s.SMTPHost, s.SMTPFrom, s.PortalURL = "mail.example.edu", "prints@example.edu", ""
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			h := newHarness(t, mutate)
@@ -204,5 +205,24 @@ func TestSigningInNeedsMailAndAPortalAddress(t *testing.T) {
 				t.Error("a request waits for a confirmation mail that is never sent")
 			}
 		})
+	}
+}
+
+// A download link is served by the portal, so it needs portal_url, and the
+// module does not fall back to the local port.
+func TestDownloadLinksNeedThePortalAddress(t *testing.T) {
+	h := newHarness(t, func(s *settings.Sent) { s.PortalURL = "" })
+	done := must(h.submit("alice@example.edu", h.upload("a.stl", "x")))
+
+	if link, err := h.svc.DownloadLink(done.Request.ID, ""); !errors.Is(err, app.ErrInvalid) || link != "" {
+		t.Fatalf("a download link without portal_url answered %q, %v", link, err)
+	}
+
+	open := newHarness(t, nil)
+	done = must(open.submit("alice@example.edu", open.upload("a.stl", "x")))
+
+	link, err := open.svc.DownloadLink(done.Request.ID, "")
+	if err != nil || !strings.HasPrefix(link, "http://portal.test/dl/") {
+		t.Fatalf("a download link with portal_url is %q, %v", link, err)
 	}
 }

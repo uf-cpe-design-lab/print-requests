@@ -204,7 +204,7 @@ Settings → Extensions → Print requests → Settings, in Connect.
 | Setting | What it does |
 | --- | --- |
 | `service_name` | The name the request page and the e-mails show. Default "Print service". |
-| `portal_url` | The public address of the request page. Every e-mailed link is built from it, never from a request's Host header. Without it no sign-in or tracking mail is sent. |
+| `portal_url` | The public address of the request page. Every e-mailed link and every download link is built from it, never from a request's Host header. Without it no sign-in or tracking mail is sent and staff cannot download files. |
 | `allowed_domains` | E-mail domains that may submit and sign in. `example.edu` also allows `cs.example.edu`. Empty allows all. |
 | `require_confirmation` | A request reaches staff only after its requester opens the e-mailed link. Needs a mail server and `portal_url`. |
 | `pickup_step` | Printed requests wait as "ready for pickup" until staff mark them picked up. Off, they complete at once. |

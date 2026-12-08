@@ -131,7 +131,8 @@ describe('FormPage: models', () => {
     const { user } = form();
     await addModels(user, 'bracket.stl');
     const xhr = FakeXHR.all[0]!;
-    expect(xhr.url).toBe('/api/drafts?name=bracket.stl');
+    expect(xhr.url).toBe('/api/drafts');
+    expect(xhr.headers['X-File-Name']).toBe('bracket.stl');
     const progress = screen.getByRole('progressbar', { name: 'Uploading bracket.stl' });
     xhr.progress(40, 100);
     await waitFor(() => expect(within(partCard('bracket.stl')).getByText('40%')).toBeInTheDocument());
@@ -192,7 +193,7 @@ describe('FormPage: upload limits', () => {
     const { user } = form({ max_upload_mib: 1 });
     await user.upload(dropzone(), [modelFile('big.stl', 2 * 1024 * 1024), modelFile('small.stl', 1024)]);
     expect(await screen.findByText('big.stl is larger than 1 MiB.')).toBeInTheDocument();
-    expect(FakeXHR.all.map((x) => x.url)).toEqual(['/api/drafts?name=small.stl']);
+    expect(FakeXHR.all.map((x) => x.headers['X-File-Name'])).toEqual(['small.stl']);
     expect(screen.getByText('small.stl')).toBeInTheDocument();
   });
 
@@ -212,7 +213,7 @@ describe('FormPage: upload limits', () => {
     // A drop skips the input's accept, so the zone checks every file again.
     const user = userEvent.setup({ applyAccept: false });
     await user.upload(dropzone(), [modelFile('notes.txt'), modelFile('part.stl')]);
-    expect(FakeXHR.all.map((x) => x.url)).toEqual(['/api/drafts?name=part.stl']);
+    expect(FakeXHR.all.map((x) => x.headers['X-File-Name'])).toEqual(['part.stl']);
     expect(screen.queryByText('notes.txt', { selector: '.font-medium' })).not.toBeInTheDocument();
   });
 });

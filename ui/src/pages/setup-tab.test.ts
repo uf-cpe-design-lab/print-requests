@@ -63,7 +63,7 @@ describe('SetupTab', () => {
       await show({ portal_url: '', portal_port: 8090 });
 
       expect(within(row('Request portal')).getByRole('link')).toHaveAttribute('href', `http://${location.hostname}:8090`);
-      expect(note('Request portal')).toBe('Set portal_url to the address requesters use. Every e-mailed link is built from it, so without it no sign-in or tracking mail is sent.');
+      expect(note('Request portal')).toBe('Set portal_url to the address requesters use. Every e-mailed link and every download link is built from it, so without it no sign-in or tracking mail is sent and staff cannot download files.');
     });
 
     it('says why the portal is not running', async () => {

@@ -355,12 +355,18 @@ func (s *Service) Assign(requestID, assignee string) (*store.Request, error) {
 	return out, err
 }
 
-// DownloadLink answers a short-lived portal link for one file of a request,
-// or for all of them as a zip when fileID is empty.
+// DownloadLink answers a portal link for one file of a request, or for all of
+// them as a zip when fileID is empty. The link works for 15 minutes, as often
+// as the browser asks, and needs portal_url.
 func (s *Service) DownloadLink(requestID, fileID string) (string, error) {
+	base, err := s.downloadBase()
+	if err != nil {
+		return "", err
+	}
+
 	secret, hash := store.Secret()
 
-	err := s.Store.Update(func(st *store.State) error {
+	err = s.Store.Update(func(st *store.State) error {
 		request, err := st.Request(requestID)
 		if err != nil {
 			return err
@@ -377,7 +383,7 @@ func (s *Service) DownloadLink(requestID, fileID string) (string, error) {
 		return nil
 	})
 
-	return s.staffBase() + "/dl/" + secret, err
+	return base + "/dl/" + secret, err
 }
 
 // Download spends nothing: a download link works until it expires, so a

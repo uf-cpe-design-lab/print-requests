@@ -156,7 +156,7 @@ func TestConfigureWithoutAPortalPortSaysSo(t *testing.T) {
 		t.Fatal("the service did not start")
 	}
 
-	if m.port != 0 || !strings.Contains(m.portalErr, "no port") || m.svc.PortalBase != nil {
+	if m.port != 0 || !strings.Contains(m.portalErr, "no port") {
 		t.Fatalf("port %d, error %q", m.port, m.portalErr)
 	}
 
@@ -187,10 +187,6 @@ func TestConfigureWithAPortalPort(t *testing.T) {
 
 	if m.port != port || portalErr != "" {
 		t.Fatalf("port %d, error %q", m.port, portalErr)
-	}
-
-	if got, want := m.svc.PortalBase(), "http://localhost:"+strconv.Itoa(port); got != want {
-		t.Fatalf("the portal base is %q, want %q", got, want)
 	}
 
 	if m.svc.Estimator == nil || m.svc.WriteProject == nil {
@@ -264,8 +260,16 @@ func TestTheStaffRoutesWaitForConfigure(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// The routes answer nobody the host did not sign in.
 	rec = httptest.NewRecorder()
 	m.serveStaff(rec, httptest.NewRequest(http.MethodGet, "/status", nil))
+
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("a request without a principal answered %d", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	m.serveStaff(rec, signedIn(t, httptest.NewRequest(http.MethodGet, "/status", nil)))
 
 	var status map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &status)
@@ -275,7 +279,7 @@ func TestTheStaffRoutesWaitForConfigure(t *testing.T) {
 	}
 
 	rec = httptest.NewRecorder()
-	m.serveStaff(rec, httptest.NewRequest(http.MethodGet, "/requests", nil))
+	m.serveStaff(rec, signedIn(t, httptest.NewRequest(http.MethodGet, "/requests", nil)))
 
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"requests":[]`) {
 		t.Fatalf("the board answered %d %s", rec.Code, rec.Body)
@@ -437,4 +441,18 @@ func TestADataDirectoryThatIsAFileIsRefused(t *testing.T) {
 	if m.svc != nil {
 		t.Fatal("the service started without its records")
 	}
+}
+
+// signedIn answers the request with the principal the host would have put in
+// it. routesapi keeps the way it does that to itself, so the context comes from
+// a request the SDK built.
+func signedIn(t *testing.T, req *http.Request) *http.Request {
+	t.Helper()
+
+	held, err := routesapi.Request{Method: http.MethodGet, Path: "/", Principal: "user:tester"}.HTTP(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return req.WithContext(held.Context())
 }

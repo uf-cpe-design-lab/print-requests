@@ -13,7 +13,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -38,7 +37,7 @@ import (
 
 const (
 	name    = "print-requests"
-	release = extension.Version("0.1.2")
+	release = extension.Version("0.1.3")
 )
 
 //go:embed openapi.json
@@ -166,7 +165,6 @@ func (m *module) configure(_ context.Context, sent settings.Sent, grants wirerpc
 
 	if listen, ok := grants.Listen["portal"]; ok && listen.Port > 0 {
 		m.port = listen.Port
-		svc.PortalBase = func() string { return "http://localhost:" + strconv.Itoa(listen.Port) }
 
 		server := portal.New(svc)
 

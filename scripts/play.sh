@@ -67,9 +67,10 @@ mkdir -p "$PLAY/demo/config.d"
 } > "$PLAY/demo.yaml"
 
 # 3. Install the extension into it, approving everything it asks for,
-#    the portal's port included. core_url follows the Connect port so the
+#    the portal's port included. portal_url is the local portal, which the
+#    download links need. core_url follows the Connect port so the
 #    portal's camera snapshots reach this core.
-printf '{"core_url": "http://127.0.0.1:%s"}\n' "$CONNECT_PORT" > "$PLAY/settings.json"
+printf '{"core_url": "http://127.0.0.1:%s", "portal_url": "http://localhost:%s"}\n' "$CONNECT_PORT" "$PORTAL_PORT" > "$PLAY/settings.json"
 printf '\n\033[1m==> Installing print-requests %s into the demo\033[0m\n' "$VERSION"
 (cd .core && go run ./cmd/prusa-connect module add "github.com/uf-cpe-design-lab/print-requests@$VERSION" \
 	-config "$PLAY/demo.yaml" -from "$ROOT/release/print-requests" -settings "$PLAY/settings.json" \

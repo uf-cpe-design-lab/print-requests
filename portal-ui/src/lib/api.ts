@@ -25,12 +25,9 @@ async function answer<T>(response: Response): Promise<T> {
   return body as T;
 }
 
-// Review note on the fetch and XMLHttpRequest calls below: every address passed
-// here is a path of this portal ("/api/...") written as a literal at the call
-// site. The page is served by the module's own listener, so the browser only
-// ever asks the origin it was loaded from. Nothing here reaches another host,
-// which is why module.yaml declares no egress for the portal page. The path is
-// a variable only because these helpers are shared by every call.
+// get and send take a path of this portal ("/api/...") that the caller writes as
+// a literal. The page is served by the module's own listener, so these calls
+// only reach the origin the page was loaded from.
 export async function get<T>(path: string): Promise<T> {
   let response: Response;
   try {
@@ -58,9 +55,10 @@ export async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, b
 }
 
 /**
- * Uploads one file as a draft, telling progress from 0 to 1. XMLHttpRequest
- * rather than fetch only for upload progress; the address is this portal's own
- * /api/drafts (see the note above).
+ * Uploads one file as a draft, telling progress from 0 to 1. It uses
+ * XMLHttpRequest rather than fetch only because fetch cannot report upload
+ * progress. The address is always this portal's /api/drafts, and the file's
+ * name goes in a header, so the address does not depend on the file.
  */
 export function upload<T>(
   file: File,
@@ -68,7 +66,8 @@ export function upload<T>(
 ): { done: Promise<T>; abort: () => void } {
   const xhr = new XMLHttpRequest();
   const done = new Promise<T>((resolve, reject) => {
-    xhr.open('PUT', `/api/drafts?name=${encodeURIComponent(file.name)}`);
+    xhr.open('PUT', '/api/drafts');
+    xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name));
     xhr.setRequestHeader('X-Portal', '1');
     xhr.setRequestHeader('Content-Type', 'application/octet-stream');
     xhr.upload.onprogress = (event) => {

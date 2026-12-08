@@ -41,10 +41,6 @@ type Service struct {
 	cams      cameras
 	drafts    drafts
 	estimates formEstimates
-
-	// PortalBase answers the local portal's address for the links staff open
-	// themselves when portal_url is empty. No e-mailed link uses it.
-	PortalBase func() string
 }
 
 // Errors the routes turn into answers.
@@ -80,18 +76,16 @@ func (s *Service) now() time.Time { return s.Store.Now() }
 // whatever the sender wrote, so no link is built from it.
 func (s *Service) base() string { return s.Settings().PortalURL }
 
-// staffBase answers the portal address for links a signed-in staff member
-// opens at once, such as a download: portal_url, else the local portal.
-func (s *Service) staffBase() string {
+// downloadBase answers the portal address a download link points at. A
+// download is served by the portal, so it needs portal_url: there is no
+// fallback to the local port, which the module does not declare as a place
+// the staff's browser connects to.
+func (s *Service) downloadBase() (string, error) {
 	if url := s.base(); url != "" {
-		return url
+		return url, nil
 	}
 
-	if s.PortalBase != nil {
-		return s.PortalBase()
-	}
-
-	return ""
+	return "", invalid("downloads are served from the portal. Set portal_url to its public address first")
 }
 
 // StatusLabel is how a requester reads a status.
