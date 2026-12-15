@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The SpoolSync extension is an alternative spool source: without Prusa's
+  Materials extension, the form offers its spools.
+
 ## 0.1.3
 
 - Every staff route refuses a request the Connect server did not sign in,
